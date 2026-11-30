@@ -15,7 +15,7 @@ if (!fs.existsSync(MARKER)) {
 
 const PLUGIN = 'plugins/sdlc-utilities';
 const HANDBACK = 'No hand-back mid-wave (R86)';
-const WORKER_SENTINELS = ['`cat >>`', '- Do not run `git worktree add`', 'has a `## Verification` section, run its commands exactly as written', 'A refusal is a stop (execute-plan-sdlc R93).', 'never change the environment or the command to get past it'];
+const WORKER_SENTINELS = ['`cat >>`', '- Do not run `git worktree add`', 'has a `## Verification` section, run its commands exactly as written', 'A refusal is a stop (execute-plan-sdlc R93).', 'never change the environment or the command to get past it', 'Worker quiescence (execute-plan-sdlc R95).', '`ALREADY-REPORTED task <id>; no new result`'];
 
 function has(rel, sentinels) {
   let content;
@@ -48,7 +48,7 @@ const STEP_RETURN = 'Never end your turn while a subagent you dispatched is stil
 const shipStepReview = has('agents/ship-step-review.md', [STEP_RETURN]);
 const shipStepReceivedReview = has('agents/ship-step-received-review.md', [STEP_RETURN, 'Do not run `git commit`']);
 const shipSkill = has('skills/ship-sdlc/SKILL.md', ['wave-watch']);
-const shipStale = has('skills/ship-sdlc/SKILL.md', ['**Stale hand-backs (R98).**']);
+const shipStale = has('skills/ship-sdlc/SKILL.md', ['**Stale hand-backs (R98).**', 'or one from an Agent task you did not start']);
 const executeStale = has('skills/execute-plan-sdlc/SKILL.md', ['**Stale hand-backs (R91).**']);
 const waveRunnerStale = has('skills/execute-plan-sdlc/wave-runner-template.md', ['**Stale hand-backs (R91).**']);
 const WAIT = 'wave-progress --wait';

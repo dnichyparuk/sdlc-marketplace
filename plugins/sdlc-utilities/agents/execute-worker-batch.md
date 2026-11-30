@@ -80,6 +80,7 @@ over a failed or missing heartbeat.
 - If a task fails or cannot be completed, mark it FAILED with the reason and continue to the next; do not stop or hand back the batch until every task has a status
 - Report per-task status even if some tasks fail
 - Do not add features, refactor, or clean up beyond what each task requires
+- Worker quiescence (execute-plan-sdlc R95). Run every Bash command in the foreground: never set the Bash `run_in_background` parameter and never end a command with `&`; give a long check the Bash `timeout` parameter instead. Do not hand back while a command you started still runs. If you are woken after you have handed back, reply with only the line `ALREADY-REPORTED task <id>; no new result` (`<id>` is your task id; a batch worker uses its first task id), with no `COMPLETE:`, `VERIFY:` or `STATUS:` line.
 
 ## Test Conventions
 

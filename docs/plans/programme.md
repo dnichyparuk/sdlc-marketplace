@@ -186,7 +186,7 @@ Scope (owner 2026-11-28; decision PD-12): depth-3 execute workers hand back once
 
 | Milestone | Tickets | Plan(s) | Estimate |
 | --- | --- | --- | --- |
-| M1 | TK-033, TK-034 | | 1 standard wave, about 8 tasks |
+| M1 | TK-033, TK-034 | `2026-11-30-w-f4-worker-quiescence-and-stale-hand-back` | 1 standard wave, about 8 tasks |
 
 ## W-END: Programme post-merge audit
 

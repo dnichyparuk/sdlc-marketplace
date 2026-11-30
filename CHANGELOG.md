@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.17] - 2026-11-30
+
+### Fixed
+- execute-plan-sdlc: workers run every Bash command in the foreground and the worker write guard denies `run_in_background=true`; a late wake-up after a hand-back gets an ALREADY-REPORTED reply, and hand-backs for waves or tasks already recorded as complete, partial, failed or done are ignored (W-F4).
+
 ## [0.57.16] - 2026-11-26
 
 ### Fixed
