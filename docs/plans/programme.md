@@ -178,6 +178,16 @@ Scope (owner 2026-11-26, "create tickets and put them into the plan"; decision P
 | --- | --- | --- | --- |
 | M1 | BG-002, BG-003, BG-004 | `2026-11-26-w-f3-post-tool-validate-false-reports-on` | 1 light wave, about 3 tasks |
 
+## W-F4: Worker quiescence and stale hand-back rule
+
+Scope (owner 2026-11-28; decision PD-12): depth-3 execute workers hand back once while background Bash jobs still run, wake when those end, and the harness forces a second hand-back that lands in the root ship session as a stale "COMPLETE: ..." report. Fix: worker rule R95 "Worker quiescence" in the three worker agent files under `## Hard Constraints` (no `run_in_background`, no trailing `&`; foreground checks with the Bash `timeout` parameter; no hand-back while a started command still runs; a late wake-up reply is the literal `ALREADY-REPORTED task <id>; no new result`, so R91 and R98 drop it); spec first (`docs/specs/execute-plan-sdlc.md` new R95 with Acceptance and appendix row, one sentence in R90; `docs/specs/ship-sdlc.md` R98 one clause for hand-backs from Agent tasks the ship session did not start, no new id); ship-sdlc SKILL.md R98 wording; hook gate in `hooks/worker-write-guard.js` (deny Bash with `tool_input.run_in_background === true` from a worker `agent_type`, reason naming R95); exec-only tests (`check-handback-sentinels.js`, `execute-plan-sdlc-dispatch-resilience-exec.yaml` description, two cases in `worker-write-guard-exec.yaml`); docs and site byte copies, CHANGELOG. Deferred: `TaskStop` of already-reported workers, a dispatch nonce checked by `ship.js --after`, a harness change request. Size standard, patch bump 0.57.16 to 0.57.17 by the ship version step. After W-F3 (Done).
+
+### Milestones
+
+| Milestone | Tickets | Plan(s) | Estimate |
+| --- | --- | --- | --- |
+| M1 | TK-033, TK-034 | | 1 standard wave, about 8 tasks |
+
 ## W-END: Programme post-merge audit
 
 > END (owner 2026-11-19, 'accepted with optimisations'): after F, ONE post-merge audit of the programme; its brief carries, as context, every deferred low of every wave (`ledger.js backlog` + review-archive texts, incl. the placement architect's file:line list for lean-w34/w35/w36: plan-critique-orchestrator.md :41/:104, spec R75 rerun lanes, ship.js:526, pr-sdlc SKILL.md:456; mutation-smoke.js :164/:165/:172/:187, check-dataset-asserts.js:175, check-spec-id-coverage.js:73; ship-step-received-review.md:21, received-review SKILL.md:612) plus #9450's wider prefix-match note. Confirmed defects and still-present lows go to the fix waves W-E1 to W-E5 (END audit result, 2026-11-21); the gate then re-checks them and closes the programme. No low becomes a wave before END; new lows from H1..F also accumulate in the backlog.

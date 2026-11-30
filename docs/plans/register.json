@@ -17,7 +17,9 @@
     "todos": {
       "dir": "docs/TODO",
       "archiveDir": "docs/TODO/archive",
-      "unhomed": {}
+      "unhomed": {
+        "docs/TODO/peer-backlog-openspec-interface.md": "owner has not decided"
+      }
     },
     "decisionLogs": [
       { "path": "docs/plans/decisions.md", "idPattern": "^PD-\\d+$" }
@@ -280,6 +282,18 @@
       "todos": ["docs/TODO/archive/post-tool-validate-non-plan-files.md"],
       "decisions": ["PD-11"],
       "closedBy": "PR #159, c0a349a"
+    },
+    {
+      "key": "W-F4",
+      "aliases": ["F4"],
+      "title": "Worker quiescence and stale hand-back rule",
+      "status": "Not started",
+      "dependsOn": ["W-F3"],
+      "after": [],
+      "plans": [
+        { "path": "docs/plans/programme.md", "section": "W-F4", "role": "brief" }
+      ],
+      "decisions": ["PD-12"]
     }
   ]
 }
