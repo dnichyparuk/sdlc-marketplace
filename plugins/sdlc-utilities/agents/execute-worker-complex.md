@@ -98,6 +98,7 @@ failed or missing heartbeat.
 - Do not run `git worktree add`, `git checkout -b`, `git switch -c` or `git branch <name>` unless your fact sheet names that command: work in the checkout you were started in (execute-plan-sdlc R87).
 - If you encounter a genuine blocker, report it clearly rather than guessing or hallucinating an implementation
 - Do not add features, refactor, or clean up code beyond what the task requires
+- Worker quiescence (execute-plan-sdlc R95). Run every Bash command in the foreground: never set the Bash `run_in_background` parameter and never end a command with `&`; give a long check the Bash `timeout` parameter instead. Do not hand back while a command you started still runs. If you are woken after you have handed back, reply with only the line `ALREADY-REPORTED task <id>; no new result` (`<id>` is your task id; a batch worker uses its first task id), with no `COMPLETE:`, `VERIFY:` or `STATUS:` line.
 
 ## Test Conventions
 

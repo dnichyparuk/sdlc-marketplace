@@ -2,6 +2,7 @@
 /**
  * worker-write-guard.js
  * PreToolUse hook (matcher Bash) — implements execute-plan-sdlc R90 (R87).
+ * It also denies a worker Bash call with tool_input.run_in_background === true (execute-plan-sdlc R95).
  *
  * Execute workers change repository files only with the Edit and Write tools.
  * This hook DENIES a Bash command from an execute-worker agent when it writes
@@ -428,6 +429,16 @@ function main() {
   if (payload.tool_name !== 'Bash') process.exit(0);
   let out = null;
   try {
+    if (payload.tool_input && payload.tool_input.run_in_background === true) {
+      out = JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'deny',
+          permissionDecisionReason:
+            'execute-plan-sdlc R95: workers run every Bash command in the foreground. Blocked rule: run-in-background. Run the command again without run_in_background; give a long check the Bash timeout parameter.',
+        },
+      });
+    } else {
     const command = payload.tool_input && payload.tool_input.command;
     const verdict = classifyCommand(command);
     if (verdict.deny) {
@@ -439,6 +450,7 @@ function main() {
             `execute-plan-sdlc R87/R90: workers change repository files only with the Edit and Write tools. Blocked rule: ${verdict.rule}. Use Edit or Write instead.`,
         },
       });
+    }
     }
   } catch {
     out = null; // R90: any failure exits 0 with no output

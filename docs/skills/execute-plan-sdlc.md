@@ -193,6 +193,8 @@ VERIFY: <symbol_name> in <file_path>
 STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED
 ```
 
+Workers run every Bash command in the foreground (R95): no `run_in_background`, no trailing `&`, a long check uses the Bash `timeout` parameter, and a worker never hands back while a command it started still runs. A worker woken after its hand-back replies only `ALREADY-REPORTED task <id>; no new result`, which the dispatching layer drops as a stale hand-back (R91). The worker write guard hook denies a worker Bash call with `run_in_background: true`.
+
 The dispatching layer — main context in direct mode, the wave-runner in runner mode — parses each checklist and aggregates the results into one bounded `WAVE_SUMMARY` JSON token that main context verifies. The VERIFY token is grepped in the filesystem to confirm changes persisted. If a checklist is missing or malformed, the task is re-dispatched once with a format reminder.
 
 ---
