@@ -589,6 +589,15 @@
     - type: javascript
       value: "const r = JSON.parse(output); r.counts.files === 6 && r.tier === 'lightweight'"
 
+- description: "plan-tier: (j) a multi-token Source line with an OpenSpec change fans out (R78)"
+  vars:
+    script_path: "repo://plugins/sdlc-utilities/scripts/skill/plan.js"
+    project_root: "file://fixtures-fs/project-execute-prepare-branch-type"
+    script_args: "tier --plan {{project_root}}/plan-openspec-multi.md"
+  assert:
+    - type: javascript
+      value: "const r = JSON.parse(output); r.tier === 'full' && r.openspec === true && JSON.stringify(r.breaches) === JSON.stringify([{ bound: 'openspec', value: true, max: false }]) && r.review.route === 'fan-out'"
+
 - description: "plan-tier: (e) usage errors exit 1"
   vars:
     script_path: "repo://tests/promptfoo/scripts/run-plan-prepare-case.js"
