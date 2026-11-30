@@ -13,7 +13,7 @@ tickets with `tickets new`, close them with `tickets close`, and keep this index
 
 | Ticket | Type | Title | Parent | State | Scheduled in | Implemented by |
 | --- | --- | --- | --- | --- | --- | --- |
-| [TK-035](./TK-035-source-line-contract/ticket.md) | task | Pin the plan Source line contract | — | scheduled | W-F5 M1 | — |
+| [TK-035](./TK-035-source-line-contract/ticket.md) | task | Pin the plan Source line contract | — | planned | W-F5 M1 | 2026-11-30-w-f5-source-line-contract#1, 2026-11-30-w-f5-source-line-contract#2, 2026-11-30-w-f5-source-line-contract#3, 2026-11-30-w-f5-source-line-contract#4 |
 
 **Open, backlog** (0):
 

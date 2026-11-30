@@ -196,7 +196,7 @@ Scope (owner 2026-11-30; decision PD-13): the plan header `**Source:**` line may
 
 | Milestone | Tickets | Plan(s) | Estimate |
 | --- | --- | --- | --- |
-| M1 | TK-035 | - | 1 light wave, about 4 tasks |
+| M1 | TK-035 | `2026-11-30-w-f5-source-line-contract` | 1 light wave, about 4 tasks |
 
 ## W-END: Programme post-merge audit
 

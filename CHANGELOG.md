@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.18] - 2026-11-30
+
+### Changed
+- plan-sdlc, execute-plan-sdlc: the plan header Source line may hold extra tokens; the OpenSpec change is the first `openspec/changes/<name>/` token (with the trailing slash) anywhere in the line, pinned in the specs, the plan format reference and the OpenSpec guide, with new test cases (W-F5).
+
 ## [0.57.17] - 2026-11-30
 
 ### Fixed

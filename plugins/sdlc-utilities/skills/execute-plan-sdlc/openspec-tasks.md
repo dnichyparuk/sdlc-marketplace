@@ -56,7 +56,7 @@ When the array is empty (the happy path), omit the section entirely.
 
 If `openspecSpecs` was loaded in Step 1 (the plan was OpenSpec-sourced), also suggest archive-related next steps — but gate on validation first:
 
-1. Extract the change name from the plan header's `**Source:**` field (the `openspec/changes/<name>/` path).
+1. Extract the change name from the plan header's `**Source:**` field: the first `openspec/changes/<name>/` token in the line, with the trailing slash (execute-plan-sdlc R96; the same change as `openspec.specsDir`, P8). The line may hold other tokens.
 2. Call `openspec-step.js validate` (it wraps `lib/openspec.js::validateChangeStrict`) via Bash; inside the single-quoted value write every `'` as `'\''`:
    ```bash
    # Substitute <PLUGIN_ROOT> from the `sdlc plugin root:` context line. Do not run `find`.

@@ -419,6 +419,16 @@
     - type: javascript
       value: "const o = JSON.parse(output); o.openspec.specsDir==='openspec/changes/demo/specs' && o.openspec.specFiles.join()==='openspec/changes/demo/specs/demo.md' && JSON.stringify(o.openspec.refToTaskIds)==='{\"add-demo-abc123\":[1]}'"
 
+- description: "execute-prepare: (o2) a multi-token Source line maps its OpenSpec change (R96)"
+  vars:
+    script_path: "repo://plugins/sdlc-utilities/scripts/skill/execute.js"
+    script_args: "--plan plan-openspec-multi.md --project-root {{project_root}}"
+    script_cwd: "{{project_root}}"
+    project_root: "file://fixtures-fs/project-execute-prepare-branch-type"
+  assert:
+    - type: javascript
+      value: "const o = JSON.parse(output); o.errors.length===0 && o.openspec.specsDir==='openspec/changes/demo/specs' && o.openspec.specFiles.join()==='openspec/changes/demo/specs/demo.md'"
+
 # ---------------------------------------------------------------------------
 # wave-start --manifest-json
 # ---------------------------------------------------------------------------

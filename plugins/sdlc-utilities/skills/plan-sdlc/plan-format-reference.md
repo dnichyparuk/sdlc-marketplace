@@ -328,6 +328,7 @@ Downstream tools read the plan header and section bodies by pattern. Keep these 
 
 - `**Goal:**` and `**Source:**` are header lines that start at column 0.
 - `**Source:**` may be rewritten by downstream tools, such as lift-planning `add-plan`.
+- The `**Source:**` line may hold extra tokens. An OpenSpec change is the first `openspec/changes/<name>/` token in the line, with the trailing slash, wherever it stands (execute-plan-sdlc R96, plan-sdlc R78); the plan-sdlc tier check is looser and counts any `openspec/changes/` text.
 - The header keeps its `**Field:**` lines (Architecture, Source, Verification) after `**Goal:**`.
 - Non-task sections add no list checkboxes (`- [ ]`); only the `**Acceptance criteria:**` lists in task blocks carry them.
 

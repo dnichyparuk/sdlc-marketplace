@@ -114,6 +114,8 @@ plan-sdlc reads all OpenSpec artifacts:
 
 Produces an implementation plan with the `**Source:**` header pointing to the OpenSpec change.
 
+Other tools may add text to this line later; for example, lift-planning `add-plan` rewrites it. The skills still find the change: they take the first `openspec/changes/<name>/` token in the line, with the trailing slash, wherever it stands (execute-plan-sdlc R96). Keep the trailing slash when you edit the line by hand.
+
 ### Step 4: Execute the Plan (SDLC)
 
 ```text
