@@ -28,7 +28,8 @@ Executable plans of this repository and the generated programme status. The regi
 | `W-F1` (F1) | - | pr-sdlc explicit gh refs and plan-critique lane constant | [programme](./programme.md) (brief; §W-F1)<br>[2026-11-22-w-f1-pr-sdlc-explicit-gh-refs-and](../archived/plans/2026-11-22-w-f1-pr-sdlc-explicit-gh-refs-and.md) (executable) | Done | 19/19 | W-E9 | PR #153, 3edc184 |
 | `W-F2` (F2) | - | pr-gh-refs review lows cleanup | [programme](./programme.md) (brief; §W-F2)<br>[2026-11-25-w-f2-pr-gh-refs-review-lows-cleanup](../archived/plans/2026-11-25-w-f2-pr-gh-refs-review-lows-cleanup.md) (executable) | Done | 6/6 | W-F1 | PR #156, 3bd572d |
 | `W-F3` (F3) | - | post-tool-validate false reports on non-plan files | [programme](./programme.md) (brief; §W-F3)<br>[2026-11-26-w-f3-post-tool-validate-false-reports-on](../archived/plans/2026-11-26-w-f3-post-tool-validate-false-reports-on.md) (executable) | Done | 19/19 | W-F2 | PR #159, c0a349a |
-| `W-F4` (F4) | - | Worker quiescence and stale hand-back rule | [programme](./programme.md) (brief; §W-F4)<br>[2026-11-30-w-f4-worker-quiescence-and-stale-hand-back](./2026-11-30-w-f4-worker-quiescence-and-stale-hand-back.md) (executable) | In progress | 0/23 | W-F3 | - |
+| `W-F4` (F4) | - | Worker quiescence and stale hand-back rule | [programme](./programme.md) (brief; §W-F4)<br>[2026-11-30-w-f4-worker-quiescence-and-stale-hand-back](../archived/plans/2026-11-30-w-f4-worker-quiescence-and-stale-hand-back.md) (executable) | Done | 23/23 | W-F3 | PR #162, cc2b324 |
+| `W-F5` (F5) | - | Source line contract | [programme](./programme.md) (brief; §W-F5) | Not started | 0/0 | W-F4 | - |
 
 **Order** (topological; ready = not started, hard dependencies closed, nothing waited on):
 
@@ -52,13 +53,15 @@ Executable plans of this repository and the generated programme status. The regi
 | 16 | `W-F1` | Done | W-E9 | done |
 | 17 | `W-F2` | Done | W-F1 | done |
 | 18 | `W-F3` | Done | W-F2 | done |
-| 19 | `W-F4` | In progress | W-F3 | in progress |
+| 19 | `W-F4` | Done | W-F3 | done |
+| 20 | `W-F5` | Not started | W-F4 | ready |
 
-Longest dependency chain among open waves (dependsOn only; no effort estimates): W-F4 (1 wave).
+Longest dependency chain among open waves (dependsOn only; no effort estimates): W-F5 (1 wave).
 
 **Open TODO notes** (home of each note):
 
 | TODO | Wave | Wave status |
 | --- | --- | --- |
+| [commit-body-claims-unstaged-changes](../TODO/commit-body-claims-unstaged-changes.md) | unhomed | owner has not decided |
 | [peer-backlog-openspec-interface](../TODO/peer-backlog-openspec-interface.md) | unhomed | owner has not decided |
 <!-- plan-register:end -->

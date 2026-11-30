@@ -131,3 +131,5 @@
 {"id":"sdlc-marketplace:F-192","category":"validation-gap","severity":"low","scope":"universal","status":"integrated","waves":["lean-w51"]}
 {"id":"sdlc-marketplace:F-199","category":"validation-gap","severity":"low","scope":"unknown","status":"resolved","waves":["lean-w54"]}
 {"id":"sdlc-marketplace:F-200","category":"validation-gap","severity":"low","scope":"unknown","status":"proposed","waves":["lean-w57"]}
+{"id":"sdlc-marketplace:F-201","category":"validation-gap","severity":"low","scope":"unknown","status":"proposed","waves":["lean-w58"]}
+{"id":"sdlc-marketplace:F-202","category":"process","severity":"low","scope":"unknown","status":"proposed","waves":["lean-w58"]}

@@ -88,3 +88,11 @@ Append-only. The log wins over the text of a plan.
 - **Deferred on purpose:** `TaskStop` of already-reported workers (R92 already forbids it on a returned worker, and the late reply is cheap to drop); a dispatch nonce checked by `ship.js --after` (a new envelope field and state, not needed once R98 covers unknown tasks); a harness change request not to force a hand-back on an agent that already handed back (outside the plugin, no owner of the fix here).
 - **Rejected options:** option 5 (owner decision).
 - **Made obsolete or amended:** none.
+
+## PD-13: Light wave W-F5 for the plan Source line contract
+
+- **Date and owner:** 2026-11-30, owner request; question architect verdict TAKE-REDUCED for item 1 (matchers re-verified at HEAD cc2b324).
+- **Decision:** one light wave `W-F5` (patch bump, docs, spec and exec cases only, no code change; it depends on W-F4 only for the shared release order). It pins the plan header `**Source:**` contract: the line may hold extra tokens, and the first `openspec/changes/<name>/` token (with the trailing slash) is found anywhere in the line. Matchers: `plugins/sdlc-utilities/scripts/skill/execute.js` `buildOpenspec` (needs the trailing slash) and `plugins/sdlc-utilities/scripts/lib/plan-critique.js` (looser, no trailing slash; stays as a superset, a false positive there only costs a fan-out). Spec ids: execute-plan-sdlc R96 and plan-sdlc R78 (the next free ids at HEAD; R95 belongs to W-F4). Exec cases: `execute-prepare-exec.yaml` (a multi-token line gives the right `specsDir`) and `plan-prepare-exec.yaml` (the line routes to the full review). Docs: `plan-format-reference.md` and `docs/openspec-integration.md`.
+- **Rejected options:** scope-brief-path support for `--from-openspec` (the brief path is silently ignored by the scripts today and only an LLM eval could check that the model uses it); the sibling plugin can put the brief text into the request. Making `fromOpenspec.valid` public (it is an internal field of the plan.js manifest).
+- **Not registered, owner decision open:** a possible wave W-F6 (a read-only contract for `openspec-step.js detect` and an anchored `isArchived` match in `lib/openspec.js`, which today uses a suffix match). It is not registered until the owner decides.
+- **Made obsolete or amended:** none.

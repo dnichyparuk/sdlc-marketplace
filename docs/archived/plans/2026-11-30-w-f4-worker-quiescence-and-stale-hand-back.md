@@ -1,5 +1,7 @@
 # W-F4 Worker Quiescence and Stale Hand-back Implementation Plan
 
+> ARCHIVED / IMPLEMENTED — PR #162, cc2b324
+
 **Commit:** `fix(W-F4): execute-plan-sdlc - worker quiescence and stale hand-backs`
 **Goal:**
 - Execute workers run every Bash command in the foreground and never hand back while a command still runs (new rule execute-plan-sdlc R95).
@@ -132,12 +134,12 @@ All items were re-verified against HEAD `9af6fcc`. Every scope item still reprod
 **Notes:** Spec first (spec-first guardrail): Tasks 2–5 cite these ids. The accepted-gaps list lives in R95 itself so reviewers of Task 3 report only gaps outside it (F-73). Cites F-spec-r90-r95-r98-handback-rules-1, -3, -4, -5, -8.
 
 **Acceptance criteria:**
-- [ ] `docs/specs/execute-plan-sdlc.md` has the R95 bullet and its Acceptance line directly after the R94 Acceptance line; no other id changes (`git diff` shows no removed `- R<n>:` line).
-- [ ] R90 ends with the new sentence naming R95.
-- [ ] The Issue trail table has the R95 row after the R94 row, and the ship spec has the new R98 row after the existing R98 row.
-- [ ] Ship spec R98 holds the clause `or one from an Agent task the ship session did not start`.
-- [ ] `node plugins/sdlc-utilities/scripts/ci/validate-spec-shape.js --root . --strict` exits 0.
-- [ ] `cmp docs/specs/execute-plan-sdlc.md site/src/content-source/specs/execute-plan-sdlc.md` and `cmp docs/specs/ship-sdlc.md site/src/content-source/specs/ship-sdlc.md` exit 0.
+- [x] `docs/specs/execute-plan-sdlc.md` has the R95 bullet and its Acceptance line directly after the R94 Acceptance line; no other id changes (`git diff` shows no removed `- R<n>:` line).
+- [x] R90 ends with the new sentence naming R95.
+- [x] The Issue trail table has the R95 row after the R94 row, and the ship spec has the new R98 row after the existing R98 row.
+- [x] Ship spec R98 holds the clause `or one from an Agent task the ship session did not start`.
+- [x] `node plugins/sdlc-utilities/scripts/ci/validate-spec-shape.js --root . --strict` exits 0.
+- [x] `cmp docs/specs/execute-plan-sdlc.md site/src/content-source/specs/execute-plan-sdlc.md` and `cmp docs/specs/ship-sdlc.md site/src/content-source/specs/ship-sdlc.md` exit 0.
 
 **Contract:**
 - shape (openspec): ADD R95; MODIFY R90 and ship R98; two history rows. Rendered:
@@ -193,10 +195,10 @@ All items were re-verified against HEAD `9af6fcc`. Every scope item still reprod
 **Notes:** One identical string keeps the Task 5 sentinel simple. The agent files are prompts for workers: the bullet is imperative and short. Behavioural datasets that read these files (`tests/promptfoo/datasets/execute-plan-sdlc.yaml` lines 380, 620, 641, 662, 793, 826) assert nothing about this text; the change is additive. Cites F-worker-agent-hard-constraints-r95-1 to -5, F-spec-r90-r95-r98-handback-rules-6.
 
 **Acceptance criteria:**
-- [ ] `git grep -c -F "Worker quiescence (execute-plan-sdlc R95)." -- plugins/sdlc-utilities/agents` prints 1 for each of the three worker files.
-- [ ] `git grep -c -F 'ALREADY-REPORTED task <id>; no new result' -- plugins/sdlc-utilities/agents` prints 1 for each of the three worker files.
-- [ ] ship SKILL.md line with `**Stale hand-backs (R98).**` still holds `the Agent task you start for the current `dispatch_*` envelope` and now holds `or one from an Agent task you did not start`.
-- [ ] `node tests/promptfoo/scripts/check-handback-sentinels.js` exits 0 (existing sentinels unbroken).
+- [x] `git grep -c -F "Worker quiescence (execute-plan-sdlc R95)." -- plugins/sdlc-utilities/agents` prints 1 for each of the three worker files.
+- [x] `git grep -c -F 'ALREADY-REPORTED task <id>; no new result' -- plugins/sdlc-utilities/agents` prints 1 for each of the three worker files.
+- [x] ship SKILL.md line with `**Stale hand-backs (R98).**` still holds `the Agent task you start for the current `dispatch_*` envelope` and now holds `or one from an Agent task you did not start`.
+- [x] `node tests/promptfoo/scripts/check-handback-sentinels.js` exits 0 (existing sentinels unbroken).
 
 **Contract:**
 - shape (docs): the bullet, byte-identical in the three files, appended after the last bullet of `## Hard Constraints` (in `execute-worker.md` and `execute-worker-complex.md` after `- Do not add features, refactor, or clean up code beyond what the task requires`; in `execute-worker-batch.md` after `- Do not add features, refactor, or clean up beyond what each task requires`):
@@ -232,12 +234,12 @@ All items were re-verified against HEAD `9af6fcc`. Every scope item still reprod
 **Notes:** Threat model and accepted gaps are in spec R95 (Task 1), so review reports only gaps outside that list (F-73). Commands that workers must keep running stay allowed (F-71): the plan Verification commands (`cd tests/promptfoo && npx --yes promptfoo@0.123.1 eval ...`), the heartbeat `node {STATE_SCRIPT} ...` call, and the validator commands all run in the foreground; the new rule fires only on `run_in_background === true`, and case `(q2)` proves a foreground worker call passes. `classifyCommand` and its export stay unchanged. Cites F-worker-write-guard-bash-background-deny-2, -3, -5, -7.
 
 **Acceptance criteria:**
-- [ ] A worker Bash payload with `"run_in_background":true` gets `permissionDecision: "deny"` with a reason that contains `R95` and `Blocked rule: run-in-background.` (case `(q1)`).
-- [ ] A worker Bash payload with `"run_in_background":false` and a read-only command produces no output and exit 0 (case `(q2)`).
-- [ ] A non-worker agent (`sdlc:ship-step-commit`) with `"run_in_background":true` produces no output and exit 0 (case `(q3)`).
-- [ ] The existing R87/R90 reason string is unchanged (`git diff` shows no change to the `execute-plan-sdlc R87/R90:` line).
-- [ ] `cd tests/promptfoo && npx --yes promptfoo@0.123.1 eval -c promptfooconfig-exec-hooks.yaml -j 1 --no-cache --filter-pattern worker-write-guard` passes all cases (107 existing + 3 new = 110, from `git grep -c "^- description" tests/promptfoo/datasets/worker-write-guard-exec.yaml`).
-- [ ] `node tests/promptfoo/scripts/check-spec-id-coverage.js` exits 0 (the hook dataset asserts count grows from the baseline floor 114 to at least 117; no baseline update).
+- [x] A worker Bash payload with `"run_in_background":true` gets `permissionDecision: "deny"` with a reason that contains `R95` and `Blocked rule: run-in-background.` (case `(q1)`).
+- [x] A worker Bash payload with `"run_in_background":false` and a read-only command produces no output and exit 0 (case `(q2)`).
+- [x] A non-worker agent (`sdlc:ship-step-commit`) with `"run_in_background":true` produces no output and exit 0 (case `(q3)`).
+- [x] The existing R87/R90 reason string is unchanged (`git diff` shows no change to the `execute-plan-sdlc R87/R90:` line).
+- [x] `cd tests/promptfoo && npx --yes promptfoo@0.123.1 eval -c promptfooconfig-exec-hooks.yaml -j 1 --no-cache --filter-pattern worker-write-guard` passes all cases (107 existing + 3 new = 110, from `git grep -c "^- description" tests/promptfoo/datasets/worker-write-guard-exec.yaml`).
+- [x] `node tests/promptfoo/scripts/check-spec-id-coverage.js` exits 0 (the hook dataset asserts count grows from the baseline floor 114 to at least 117; no baseline update).
 
 **Contract:**
 - shape (code): in `main()`, after `if (payload.tool_name !== 'Bash') process.exit(0);`:
@@ -333,9 +335,9 @@ All items were re-verified against HEAD `9af6fcc`. Every scope item still reprod
 **Notes:** The check-only entries satisfy `plan.copyRules` for the spec and SKILL.md changes; the worker reads each and changes it only if it states a rule that R95 or the R98 clause contradicts.
 
 **Acceptance criteria:**
-- [ ] `docs/skills/execute-plan-sdlc.md` holds the R95 paragraph directly after the completion-protocol code block.
-- [ ] `node tests/promptfoo/scripts/check-docs-copies.js` exits 0.
-- [ ] `node .claude/skills/validate-skill-docs/check-docs-consistency.js` exits 0.
+- [x] `docs/skills/execute-plan-sdlc.md` holds the R95 paragraph directly after the completion-protocol code block.
+- [x] `node tests/promptfoo/scripts/check-docs-copies.js` exits 0.
+- [x] `node .claude/skills/validate-skill-docs/check-docs-consistency.js` exits 0.
 
 **Contract:** shape (docs): after the fenced block that ends with `STATUS: DONE | DONE_WITH_CONCERNS | NEEDS_CONTEXT | BLOCKED` and before "The dispatching layer — main context in direct mode ...", insert the paragraph `Workers run every Bash command in the foreground (R95): no `run_in_background`, no trailing `&`, a long check uses the Bash `timeout` parameter, and a worker never hands back while a command it started still runs. A worker woken after its hand-back replies only `ALREADY-REPORTED task <id>; no new result`, which the dispatching layer drops as a stale hand-back (R91). The worker write guard hook denies a worker Bash call with `run_in_background: true`.`; names: R95, R91; sync: `cp docs/skills/execute-plan-sdlc.md site/src/content-source/skills/execute-plan-sdlc.md`
 
@@ -354,10 +356,10 @@ All items were re-verified against HEAD `9af6fcc`. Every scope item still reprod
 **Notes:** The script already fails (`ok: false`, exit 1) when any `has()` list misses one string, so adding strings to the lists is the whole test change (TK-034 A1). The assertion `r.ok === true` stays; no case is added or removed, so no count changes (`git grep -c "^- description" tests/promptfoo/datasets/execute-plan-sdlc-dispatch-resilience-exec.yaml` stays 2). The description gains id R95, which the coverage check counts as growth only. Cites F-handback-sentinel-tests-docs-mirrors-1, -2, -3.
 
 **Acceptance criteria:**
-- [ ] `WORKER_SENTINELS` ends with `'Worker quiescence (execute-plan-sdlc R95).'` and `` '`ALREADY-REPORTED task <id>; no new result`' ``.
-- [ ] `shipStale` checks `'**Stale hand-backs (R98).**'` and `'or one from an Agent task you did not start'`.
-- [ ] `node tests/promptfoo/scripts/check-handback-sentinels.js` prints JSON with `"ok":true` and exits 0.
-- [ ] `cd tests/promptfoo && npx --yes promptfoo@0.123.1 eval -c promptfooconfig-exec.yaml -j 1 --no-cache --filter-pattern execute-plan-sdlc/handback` passes.
+- [x] `WORKER_SENTINELS` ends with `'Worker quiescence (execute-plan-sdlc R95).'` and `` '`ALREADY-REPORTED task <id>; no new result`' ``.
+- [x] `shipStale` checks `'**Stale hand-backs (R98).**'` and `'or one from an Agent task you did not start'`.
+- [x] `node tests/promptfoo/scripts/check-handback-sentinels.js` prints JSON with `"ok":true` and exits 0.
+- [x] `cd tests/promptfoo && npx --yes promptfoo@0.123.1 eval -c promptfooconfig-exec.yaml -j 1 --no-cache --filter-pattern execute-plan-sdlc/handback` passes.
 
 **Contract:**
 - shape (code):
