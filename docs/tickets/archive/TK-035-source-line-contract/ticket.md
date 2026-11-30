@@ -3,6 +3,9 @@ id: TK-035
 type: task
 title: Pin the plan Source line contract
 created: 2026-11-30
+resolution: done
+closed: 2026-11-30
+by: [2026-11-30-w-f5-source-line-contract#1, 2026-11-30-w-f5-source-line-contract#2, 2026-11-30-w-f5-source-line-contract#3, 2026-11-30-w-f5-source-line-contract#4]
 ---
 
 # TK-035: Pin the plan Source line contract
