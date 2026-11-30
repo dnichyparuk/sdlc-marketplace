@@ -131,6 +131,39 @@ cat > plan-openspec-multi.md <<'EOF'
 - Create: `src/wire.js`
 EOF
 
+cat > plan-openspec-multi-line.md <<'EOF'
+# Source line only Implementation Plan
+
+**Goal:** Fixture plan whose multi-token Source line is the only OpenSpec signal (no openspec-task block, no appendix).
+**Architecture:** Two independent source files.
+**Source:** docs/plans/programme.md#W-X openspec/changes/decoy openspec/changes/demo/ (rewritten by add-plan)
+**Verification:** npm test
+
+---
+
+## Tasks
+
+### Task 1: Add demo
+
+**Complexity:** Standard
+**Risk:** Low
+**Depends on:** none
+**Verify:** tests
+
+**Files:**
+- Create: `src/demo.js`
+
+### Task 2: Wire demo
+
+**Complexity:** Trivial
+**Risk:** Low
+**Depends on:** none
+**Verify:** tests
+
+**Files:**
+- Create: `src/wire.js`
+EOF
+
 cat > plan-bad.md <<'EOF'
 # Bad plan Implementation Plan
 

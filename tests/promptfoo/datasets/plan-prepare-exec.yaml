@@ -593,7 +593,7 @@
   vars:
     script_path: "repo://plugins/sdlc-utilities/scripts/skill/plan.js"
     project_root: "file://fixtures-fs/project-execute-prepare-branch-type"
-    script_args: "tier --plan {{project_root}}/plan-openspec-multi.md"
+    script_args: "tier --plan {{project_root}}/plan-openspec-multi-line.md"
   assert:
     - type: javascript
       value: "const r = JSON.parse(output); r.tier === 'full' && r.openspec === true && JSON.stringify(r.breaches) === JSON.stringify([{ bound: 'openspec', value: true, max: false }]) && r.review.route === 'fan-out'"
