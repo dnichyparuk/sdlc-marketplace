@@ -18,6 +18,7 @@
       "dir": "docs/TODO",
       "archiveDir": "docs/TODO/archive",
       "unhomed": {
+        "docs/TODO/commit-body-claims-unstaged-changes.md": "owner has not decided",
         "docs/TODO/peer-backlog-openspec-interface.md": "owner has not decided"
       }
     },
@@ -287,14 +288,27 @@
       "key": "W-F4",
       "aliases": ["F4"],
       "title": "Worker quiescence and stale hand-back rule",
-      "status": "In progress",
+      "status": "Done",
       "dependsOn": ["W-F3"],
       "after": [],
       "plans": [
         { "path": "docs/plans/programme.md", "section": "W-F4", "role": "brief" },
-        { "path": "docs/plans/2026-11-30-w-f4-worker-quiescence-and-stale-hand-back.md", "role": "executable" }
+        { "path": "docs/archived/plans/2026-11-30-w-f4-worker-quiescence-and-stale-hand-back.md", "role": "executable" }
       ],
-      "decisions": ["PD-12"]
+      "decisions": ["PD-12"],
+      "closedBy": "PR #162, cc2b324"
+    },
+    {
+      "key": "W-F5",
+      "aliases": ["F5"],
+      "title": "Source line contract",
+      "status": "Not started",
+      "dependsOn": ["W-F4"],
+      "after": [],
+      "plans": [
+        { "path": "docs/plans/programme.md", "section": "W-F5", "role": "brief" }
+      ],
+      "decisions": ["PD-13"]
     }
   ]
 }

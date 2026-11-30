@@ -3,6 +3,9 @@ id: TK-033
 type: task
 title: Worker quiescence rule R95: spec, agent files, ship R98 clause, hook gate
 created: 2026-11-30
+resolution: done
+closed: 2026-11-30
+by: [2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#1, 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#2, 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#3]
 ---
 
 # TK-033: Worker quiescence rule R95: spec, agent files, ship R98 clause, hook gate

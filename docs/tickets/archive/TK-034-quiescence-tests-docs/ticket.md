@@ -3,6 +3,9 @@ id: TK-034
 type: task
 title: R95 exec tests, docs, site copies and changelog
 created: 2026-11-30
+resolution: done
+closed: 2026-11-30
+by: [2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#4, 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#5]
 ---
 
 # TK-034: R95 exec tests, docs, site copies and changelog

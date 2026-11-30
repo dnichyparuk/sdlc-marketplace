@@ -188,6 +188,16 @@ Scope (owner 2026-11-28; decision PD-12): depth-3 execute workers hand back once
 | --- | --- | --- | --- |
 | M1 | TK-033, TK-034 | `2026-11-30-w-f4-worker-quiescence-and-stale-hand-back` | 1 standard wave, about 8 tasks |
 
+## W-F5: Source line contract
+
+Scope (owner 2026-11-30; decision PD-13): the plan header `**Source:**` line may hold extra tokens (lift-planning `add-plan` rewrites it), and downstream tools find the first `openspec/changes/<name>/` token, with the trailing slash, anywhere in the line (`scripts/skill/execute.js` `buildOpenspec`; the critique matcher in `scripts/lib/plan-critique.js` is looser, takes no trailing slash and may stay as a superset). No code change: spec ids execute-plan-sdlc R96 and plan-sdlc R78 (next free at HEAD); exec cases in `execute-prepare-exec.yaml` (a multi-token line gives the right `specsDir`) and `plan-prepare-exec.yaml` (the same line routes to the full review); docs `plan-format-reference.md` (stable fields) and `docs/openspec-integration.md`; site byte copies, CHANGELOG. Refused: scope-brief-path support for `--from-openspec` (PD-13). Size light, patch bump by the ship version step. After W-F4 (release order only).
+
+### Milestones
+
+| Milestone | Tickets | Plan(s) | Estimate |
+| --- | --- | --- | --- |
+| M1 | TK-035 | - | 1 light wave, about 4 tasks |
+
 ## W-END: Programme post-merge audit
 
 > END (owner 2026-11-19, 'accepted with optimisations'): after F, ONE post-merge audit of the programme; its brief carries, as context, every deferred low of every wave (`ledger.js backlog` + review-archive texts, incl. the placement architect's file:line list for lean-w34/w35/w36: plan-critique-orchestrator.md :41/:104, spec R75 rerun lanes, ship.js:526, pr-sdlc SKILL.md:456; mutation-smoke.js :164/:165/:172/:187, check-dataset-asserts.js:175, check-spec-id-coverage.js:73; ship-step-received-review.md:21, received-review SKILL.md:612) plus #9450's wider prefix-match note. Confirmed defects and still-present lows go to the fix waves W-E1 to W-E5 (END audit result, 2026-11-21); the gate then re-checks them and closes the programme. No low becomes a wave before END; new lows from H1..F also accumulate in the backlog.
