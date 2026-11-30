@@ -13,8 +13,8 @@ tickets with `tickets new`, close them with `tickets close`, and keep this index
 
 | Ticket | Type | Title | Parent | State | Scheduled in | Implemented by |
 | --- | --- | --- | --- | --- | --- | --- |
-| [TK-033](./TK-033-worker-quiescence-rule/ticket.md) | task | Worker quiescence rule R95: spec, agent files, ship R98 clause, hook gate | — | scheduled | W-F4 M1 | — |
-| [TK-034](./TK-034-quiescence-tests-docs/ticket.md) | task | R95 exec tests, docs, site copies and changelog | — | scheduled | W-F4 M1 | — |
+| [TK-033](./TK-033-worker-quiescence-rule/ticket.md) | task | Worker quiescence rule R95: spec, agent files, ship R98 clause, hook gate | — | planned | W-F4 M1 | 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#1, 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#2, 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#3 |
+| [TK-034](./TK-034-quiescence-tests-docs/ticket.md) | task | R95 exec tests, docs, site copies and changelog | — | planned | W-F4 M1 | 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#4, 2026-11-30-w-f4-worker-quiescence-and-stale-hand-back#5 |
 
 **Open, backlog** (0):
 
