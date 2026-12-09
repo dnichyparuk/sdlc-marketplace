@@ -5,12 +5,13 @@
  * Uses lib/openspec.js for detection and lib/config.js for guardrail loading.
  *
  * Usage:
- *   node plan-prepare.js [--from-openspec <change-name>] [--output-file] [--quality speed|balanced|quality] [--lightweight]
+ *   node plan-prepare.js [--from-openspec <change-name>] [--output-file] [--quality speed|balanced|quality] [--lightweight] [--critique-summary <path>]
  *   node plan.js tier --plan <path>
  *   node plan-prepare.js --mark <name> [--path <abs>]
  *   node plan.js diff-material --before <path> --after <path> [--full] [--prev-dir <iterDir>]
  *   node plan.js g17-prepare --plan <path> --dimensions-dir <dir> --instructions-dir <dir> --learnings <path> [--window <days>] [--github-hosting true|false] [--root <dir>] [--today YYYY-MM-DD]
- *   node plan.js merge-lanes --dir <iterDir> [--lanes <csv>] [--lenses <csv>] [--no-guardrails] [--gate-a <path>] [--inventory <path>] [--carry <prevIterDir>] [--g17-not-run] [--plan <path>] [--compact]
+ *   node plan.js merge-lanes --dir <iterDir> [--lanes <csv>] [--lenses <csv>] [--no-guardrails] [--gate-a <path>] [--inventory <path>] [--carry <prevIterDir>] [--g17-not-run] [--plan <path>] [--compact] [--summary-out <path> --summary-step 3|5 --summary-iteration <k>]
+ *   node plan.js critique-tally --summary-out <path>
  *   node plan.js splice --plan <path> (--merged <merged.json> | --critique-dir <dir>) [--no-guardrails]
  *   node plan.js critique-prep --critique-dir <dir> --iter <k> --plan <path> [--github-hosting true|false] [--root <dir>]
  *
@@ -18,6 +19,7 @@
  *   --from-openspec <name>  Validate a specific OpenSpec change for direct bridging
  *   --output-file           Write JSON to temp file, print path (default: stdout)
  *   --quality <preset>     Plan-review preset (A4): speed | balanced (default) | quality (deprecated: full | minimal)
+ *   --critique-summary <p>  Opt in to the NDJSON critique summary (R79); overrides config plan.critiqueSummary
  *   --mark <name>           Update the latest plan state file with a checkpoint marker.
  *                           Valid names: plan-file, guardrailsEvaluated, critiqueRan
  *   --path <abs>            Absolute path to the plan file (required when --mark plan-file)
@@ -45,7 +47,7 @@ const { resolveQuality, QUALITY_EXPECTED } = require(path.join(LIB, 'quality'));
 const { resolveSkipConfigCheck, ensureConfigVersion } = require(path.join(LIB, 'config-version-prepare'));
 const { initState, findStateFile, readState, writeState, slugifyBranch, pruneStateFiles } = require(path.join(LIB, 'state'));
 const { exec, parseRemoteOwner } = require(path.join(LIB, 'git'));
-const { LANE_DEFS, diffMaterial, g17Prepare, mergeLanes, renderSummary, splicePlan, latestGuardrailMerged, readCritiqueDir, tierCheck } = require(path.join(LIB, 'plan-critique'));
+const { LANE_DEFS, diffMaterial, g17Prepare, mergeLanes, renderSummary, splicePlan, latestGuardrailMerged, readCritiqueDir, tierCheck, appendCritiqueSummary, appendCritiqueTally } = require(path.join(LIB, 'plan-critique'));
 const { extractFrontmatter, parseSimpleYaml } = require(path.join(LIB, 'yaml'));
 const { validateCopyRules, requiredCopies } = require(path.join(LIB, 'plan-parse'));
 
@@ -74,6 +76,7 @@ function parseArgs(argv) {
   let markPath = null;
   let quality = null;
   let lightweight = false;
+  let critiqueSummary = null;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--from-openspec' && args[i + 1]) {
@@ -84,10 +87,11 @@ function parseArgs(argv) {
       markPath = args[++i];
     } else if (args[i] === '--quality') { quality = args[i + 1] ?? ''; i++; }
     else if (args[i] === '--lightweight') lightweight = true;
+    else if (args[i] === '--critique-summary') { critiqueSummary = args[i + 1] ?? ''; i++; }
     // --output-file is handled by writeOutput
   }
 
-  return { fromOpenspec, markName, markPath, quality, lightweight };
+  return { fromOpenspec, markName, markPath, quality, lightweight, critiqueSummary };
 }
 
 // ---------------------------------------------------------------------------
@@ -344,13 +348,14 @@ function runExplorePack(fromOpenspec, userPrompt) {
 // Main
 // ---------------------------------------------------------------------------
 
-const SUBCOMMANDS = { 'critique-prep': critiquePrep, 'diff-material': runDiffMaterial, 'g17-prepare': runG17Prepare, 'merge-lanes': runMergeLanes, splice: runSplice, tier: runTier };
+const SUBCOMMANDS = { 'critique-prep': critiquePrep, 'diff-material': runDiffMaterial, 'g17-prepare': runG17Prepare, 'merge-lanes': runMergeLanes, splice: runSplice, tier: runTier, 'critique-tally': runCritiqueTally };
 
 // Flags each subcommand accepts (without `--`); any other flag is a usage error (exit 1).
 const SUBCOMMAND_FLAGS = {
   'diff-material': ['before', 'after', 'full', 'prev-dir'],
   'g17-prepare': ['plan', 'dimensions-dir', 'instructions-dir', 'learnings', 'window', 'github-hosting', 'root', 'today'],
-  'merge-lanes': ['dir', 'lanes', 'lenses', 'no-guardrails', 'gate-a', 'inventory', 'carry', 'g17-not-run', 'plan', 'compact'],
+  'merge-lanes': ['dir', 'lanes', 'lenses', 'no-guardrails', 'gate-a', 'inventory', 'carry', 'g17-not-run', 'plan', 'compact', 'summary-out', 'summary-step', 'summary-iteration'],
+  'critique-tally': ['summary-out'],
   'critique-prep': ['critique-dir', 'iter', 'plan', 'github-hosting', 'root'],
   splice: ['plan', 'merged', 'critique-dir', 'no-guardrails'],
   tier: ['plan'],
@@ -418,6 +423,31 @@ function buildCopyCheck(planPath) {
   };
 }
 
+/** R79: append this round to the critique summary when `--summary-out` is given; a write failure warns and never fails the merge. */
+function writeSummary(flags, merged, lanes, lenses) {
+  if (flags['summary-out'] === undefined) return;
+  const step = flags['summary-step'];
+  const iteration = flags['summary-iteration'];
+  if (step !== '3' && step !== '5') throw usageError('--summary-step must be 3 or 5 with --summary-out');
+  if (iteration === undefined || !/^\d+$/.test(iteration)) throw usageError('--summary-iteration must be a non-negative integer with --summary-out');
+  try {
+    appendCritiqueSummary(flags['summary-out'], merged, { step, iteration, lanes, lenses });
+  } catch (err) {
+    process.stderr.write(`merge-lanes: critique summary not written: ${err.message}\n`);
+  }
+}
+
+/** R79: the final tally line of the critique summary; a write failure warns and exits 0. */
+function runCritiqueTally(flags) {
+  const file = requireFlag(flags, 'summary-out');
+  try {
+    return appendCritiqueTally(file);
+  } catch (err) {
+    process.stderr.write(`critique-tally: critique summary tally not written: ${err.message}\n`);
+    return { written: false, reason: err.message };
+  }
+}
+
 function runMergeLanes(flags) {
   const dir = requireFlag(flags, 'dir');
   const list = v => (v === undefined ? [] : v.split(',').map(s => s.trim()).filter(Boolean));
@@ -436,6 +466,7 @@ function runMergeLanes(flags) {
     copyCheck,
     planGiven: flags.plan !== undefined,
   });
+  writeSummary(flags, merged, lanes, lenses);
   if (flags.compact !== true) return merged;
   fs.writeFileSync(path.join(dir, 'merged.json'), JSON.stringify(merged, null, 2) + '\n');
   return renderSummary(merged, { lensOnly: !lanes.length && lenses.length > 0 });
@@ -537,7 +568,7 @@ function runSubcommand(sub, args) {
 function main() {
   const sub = process.argv[2];
   if (Object.prototype.hasOwnProperty.call(SUBCOMMANDS, sub)) { runSubcommand(sub, process.argv.slice(3)); return; }
-  const { fromOpenspec, markName, markPath, quality, lightweight } = parseArgs(process.argv);
+  const { fromOpenspec, markName, markPath, quality, lightweight, critiqueSummary } = parseArgs(process.argv);
 
   // Read user prompt from stdin (piped by SKILL.md). May be empty when
   // invoked without stdin — e.g. from --mark mode or unit tests.
@@ -577,6 +608,13 @@ function main() {
   }
   if (resolved.warning) process.stderr.write(`Warning: ${resolved.warning}\n`);
   if (lightweight && quality !== null) process.stderr.write(`Warning: --quality ${quality} applies only if the plan escalates to the review loop (--lightweight).\n`);
+
+  // A6 — --critique-summary: a missing value is a usage error before any other work.
+  if (critiqueSummary !== null && (critiqueSummary === '' || critiqueSummary.startsWith('--'))) {
+    errors.push('--critique-summary needs a file path.');
+    writeOutput({ errors, flags }, 'plan-prepare', 1);
+    return;
+  }
 
   // Issue #232: verifyAndMigrate gate (CLI > env > default false).
   const skipConfigCheck = resolveSkipConfigCheck(process.argv);
@@ -720,10 +758,18 @@ function main() {
 
   // 3. Guardrail loading from plan config section
   let guardrails = [];
+  let critiqueSummaryOut = null; // P27: { path, source } only when the summary is on
   try {
     const planConfig = readSection(projectRoot, 'plan');
     if (planConfig && Array.isArray(planConfig.guardrails)) {
       guardrails = planConfig.guardrails;
+    }
+    if (critiqueSummary !== null) {
+      critiqueSummaryOut = { path: path.resolve(critiqueSummary), source: 'cli' };
+    } else if (planConfig && planConfig.critiqueSummary !== undefined) {
+      const v = planConfig.critiqueSummary;
+      if (typeof v === 'string' && v.trim() !== '') critiqueSummaryOut = { path: path.resolve(projectRoot, v), source: 'config' };
+      else errors.push('Invalid plan.critiqueSummary in .sdlc/config.json: expected a non-empty file path string.');
     }
   } catch (err) {
     errors.push(`Failed to read plan config: ${err.message}`);
@@ -778,6 +824,7 @@ function main() {
     flags,
     errors,
   };
+  if (critiqueSummaryOut !== null) output.critiqueSummary = critiqueSummaryOut;
 
   writeOutput(output, 'plan-prepare', errors.length > 0 ? 1 : 0);
 }

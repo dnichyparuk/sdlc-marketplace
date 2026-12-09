@@ -34,6 +34,10 @@
  *   critique-rounds: plan-sdlc/critique-rounds: SKILL.md and review-loop.md dispatch critiqueDispatch per round, keep the no-agent-tool fallback and splice with plan.js (R75, R67 (f))
  *   audit-w33: plan-sdlc/audit-w33: Step 7 pointer condition, review.lenses and the non-zero-exit lens rule (R41, R36, E9, #9435, #9437)
  *   rerun-sentinels: plan-sdlc/rerun-sentinels: orchestrator and review-loop name R76
+ *   summary-lib: plan-critique-summary: line fields, round marker, tally and fixed counts (R79)
+ *   summary-cli: plan-critique-summary: merge-lanes --summary-out, default-off output, checks-only no-op, idempotent tally (R79)
+ *   summary-prepare: plan-prepare: (critique-summary) argument, config key, precedence, invalid values, unchanged default (A6, P27)
+ *   summary-text: plan-critique-summary: SKILL.md, review-loop.md and the orchestrator carry the R79 text
  *   splice-a: plan-splice: (a) places and replaces sections
  *   splice-b: plan-splice: (b) idempotent
  *   splice-c: plan-splice: (c) skips absent data
@@ -249,6 +253,95 @@ const CASES = {
 
   'rerun-sentinels'() {
     print({ o: readText(ORCHESTRATOR), l: readText(REVIEW_LOOP) });
+  },
+
+  'summary-lib'() {
+    const lib = require(PLAN_CRITIQUE_LIB);
+    const t = tempDir('plan-summary-');
+    const file = `${t}/nested/s.ndjson`;
+    const issue = (gateId, taskRef, message, severity, blocking, lane) => ({ gateId, taskRef, message, severity, blocking, lane });
+    const r1 = {
+      blockingCount: 3,
+      laneFailures: [{ lane: 'content-coverage', reason: 'laneStatus partial', advisory: false }],
+      issues: [
+        issue('G5', 'Task 1', 'Dependency missing for the first task', 'error', true, 'content-coverage'),
+        issue('G6', 'Task 2', 'File path is not listed', 'error', true, 'content-coverage'),
+        issue('G9', 'Task 3', 'Wording could be tighter', 'warning', false, 'static-structural'),
+        issue(null, 'Task 3', 'Split this task', 'CRITICAL', true, 'lens:architecture'),
+      ],
+    };
+    const r2 = { blockingCount: 2, laneFailures: [], issues: [
+      issue('G6', 'Task 2', 'File path is not listed', 'error', true, 'content-coverage'),
+      issue('G5', 'Task 4', 'A different dependency is missing', 'error', true, 'content-coverage'),
+    ] };
+    const a = lib.appendCritiqueSummary(file, r1, { step: 3, iteration: 0, lanes: ['content-coverage'], lenses: [] });
+    const b = lib.appendCritiqueSummary(file, r2, { step: '5', iteration: '1', lanes: [], lenses: ['all'] });
+    const lines = readText(file).trim().split('\n').map((l) => JSON.parse(l));
+    const tally = lib.critiqueTally(file);
+    removeDir(t);
+    print({ a, b, lines, tally });
+  },
+
+  'summary-cli'() {
+    const t = tempDir('plan-summary-cli-');
+    const dir = path.join(repoRoot, 'tests', 'promptfoo', 'fixtures-fs', 'plan-merge-lanes');
+    const base = ['merge-lanes', '--dir', dir, '--lanes', 'static-structural', '--no-guardrails'];
+    const file = `${t}/out/s.ndjson`;
+    const off = spawnPlan(base);
+    const on = spawnPlan([...base, '--summary-out', file, '--summary-step', '3', '--summary-iteration', '0']);
+    const on2 = spawnPlan([...base, '--summary-out', file, '--summary-step', '5', '--summary-iteration', '1']);
+    const lines = readText(file).trim().split('\n').map((l) => JSON.parse(l));
+    const checksOnlyFile = `${t}/checks.ndjson`;
+    const checks = spawnPlan(['merge-lanes', '--dir', dir, '--plan', `${dir}/copy-plan.md`, '--summary-out', checksOnlyFile, '--summary-step', '3', '--summary-iteration', '1']);
+    const badStep = spawnPlan([...base, '--summary-out', `${t}/x.ndjson`, '--summary-step', '4', '--summary-iteration', '0']);
+    const tally1 = spawnPlan(['critique-tally', '--summary-out', file]);
+    const tally2 = spawnPlan(['critique-tally', '--summary-out', file]);
+    const noRounds = spawnPlan(['critique-tally', '--summary-out', `${t}/none.ndjson`]);
+    const noFlag = spawnPlan(['critique-tally']);
+    const final = readText(file).trim().split('\n').map((l) => JSON.parse(l));
+    const o = {
+      sameStdout: off.stdout === on.stdout && on.stdout === on2.stdout,
+      statuses: [off.status, on.status, on2.status, checks.status, badStep.status, tally1.status, tally2.status, noRounds.status, noFlag.status],
+      lines,
+      checksOnlyWritten: fs.existsSync(checksOnlyFile),
+      badStepFile: fs.existsSync(`${t}/x.ndjson`),
+      tally1: JSON.parse(tally1.stdout),
+      tally2: JSON.parse(tally2.stdout),
+      noRounds: JSON.parse(noRounds.stdout),
+      finalCount: final.filter((l) => l.type === 'tally').length,
+      last: final[final.length - 1],
+    };
+    removeDir(t);
+    print(o);
+  },
+
+  'summary-prepare'() {
+    const d = tempDir('plan-summary-prep-');
+    cp.spawnSync('git', ['init', '-q'], { cwd: d });
+    fs.mkdirSync(`${d}/.sdlc`);
+    const cfg = (v) => fs.writeFileSync(`${d}/.sdlc/config.json`, JSON.stringify(v === undefined ? {} : { plan: { critiqueSummary: v } }));
+    const run = (args) => {
+      const r = spawnPlan(['--output-file', ...args], d);
+      return { exit: r.status, out: manifest(r) };
+    };
+    cfg();
+    const dflt = run([]);
+    cfg('out/critique.ndjson');
+    const fromConfig = run([]);
+    const cliWins = run(['--critique-summary', '/abs/cli.ndjson']);
+    const missing = run(['--critique-summary']);
+    const flagNext = run(['--critique-summary', '--lightweight']);
+    cfg(42);
+    const badConfig = run([]);
+    cfg();
+    const cliOnly = run(['--critique-summary', 'rel.ndjson']);
+    const real = fs.realpathSync(d);
+    removeDir(d);
+    print({ real, dflt: { exit: dflt.exit, has: 'critiqueSummary' in dflt.out, keys: Object.keys(dflt.out).sort(), flags: dflt.out.flags }, fromConfig: { exit: fromConfig.exit, cs: fromConfig.out.critiqueSummary }, cliWins: { exit: cliWins.exit, cs: cliWins.out.critiqueSummary }, cliOnly: { exit: cliOnly.exit, cs: cliOnly.out.critiqueSummary }, missing: { exit: missing.exit, errors: missing.out.errors }, flagNext: { exit: flagNext.exit, errors: flagNext.out.errors }, badConfig: { exit: badConfig.exit, errors: badConfig.out.errors, has: 'critiqueSummary' in badConfig.out } });
+  },
+
+  'summary-text'() {
+    print({ s: readText(SKILL), l: readText(REVIEW_LOOP), o: readText(ORCHESTRATOR) });
   },
 
   'splice-a'() {

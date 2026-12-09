@@ -31,10 +31,31 @@ When Claude Code's plan mode is active, this skill activates automatically — n
 | `--from-openspec <change-name>` | Direct bridge from OpenSpec to planning. Validates the named change, loads all artifacts, and uses `tasks.md` as the primary decomposition skeleton. Bypasses the gate check entirely. | Off |
 | `--quality speed\|balanced\|quality` | Plan-review preset: the model and effort of the Step 5 lens reviewers and the single reviewer. `speed` = sonnet, low effort (cheapest); `balanced` = the agent files' values, with opus when the plan author ran on sonnet; `quality` = opus, high effort (costliest) (`docs/cost-tiers.md` §5). `speed` and `quality` fix the model whatever the plan author ran on, so only `balanced` keeps the opposite-model rule. `full` and `minimal` still work as deprecated aliases of `speed` and `quality` and print one warning line. Lanes and Gate A always use their agent files. An invalid value stops plan-sdlc at prepare time. | `balanced` |
 | `--lightweight` | Force the Lightweight route: no exploration fan-out, no review loop. After decomposition `plan.js tier` checks the bounds (6 tasks, 0 Complex, 8 edited files, no OpenSpec; entries marked `check only`, `no change expected` or `byte copy` are not counted); a breach runs the review loop. One cheap re-check of the changed lanes follows the Step 4 fixes. `--quality` applies only after a breach. | Off |
+| `--critique-summary <path>` | Opt-in critique summary: append one JSON object per line (NDJSON) to `<path>` for every critique round, and one final tally line at Step 7. The config key `plan.critiqueSummary` does the same without the argument; the argument wins. See [Critique summary](#critique-summary). | Off |
 
 Providing an explicit `openspec/changes/<name>/` path as the spec-file-path argument implicitly enables spec context loading — `--spec` is not needed in that case.
 
 ---
+
+## Critique summary
+
+Which critique gates actually block your plans, and which findings get fixed? `--critique-summary <path>` (or `plan.critiqueSummary` in `.sdlc/config.json`) records it. It is off by default: without the argument or the key the run, its output and its cost are unchanged, and no agent, model or effort changes.
+
+When it is on, every critique round (the Step 3 critique, the Step 4 re-check on the Lightweight route and each Step 5 iteration) appends to `<path>` (never truncating):
+
+```jsonl
+{"type":"round","round":1,"step":"3","iteration":0,"blockingCount":2}
+{"round":1,"step":"3","iteration":0,"gate":"G5","lane":"content-coverage","severity":"error","blocking":true,"laneStatus":"ok","taskRef":"Task 2","key":"46b113802202"}
+{"round":2,"step":"5","iteration":1,"gate":null,"lane":"lens:architecture","severity":"CRITICAL","blocking":true,"laneStatus":null,"taskRef":"Task 3","key":"4efba545f285"}
+{"type":"tally","perGate":{"G5":{"raised":1,"blocking":1,"fixed":1}}}
+```
+
+- `gate`, `lane`, `severity` and `blocking` are the fields of the merged critique result; `gate` is null and `lane` is `lens:<name>` for a Step 5 lens finding. `laneStatus` is `ok`, the lane's failure reason, or null for a lens finding.
+- `key` identifies a finding across rounds (a hash of its gate, task and message start); no message text is written.
+- The tally line is written once, at Step 7: per gate (or per lens when it has no gate), `raised` counts the distinct findings seen, `blocking` those that blocked in any round, and `fixed` those that blocked in round k and are absent in round k+1. A finding whose wording changes between rounds counts as fixed and raised again.
+- A write failure prints one warning and never stops the run.
+
+Use it to see which gates carry the load and which only add noise, then tune [`--quality`](#flags) or `--lightweight` with data.
 
 ## Complexity Routing
 
@@ -302,6 +323,7 @@ The plan format is identical regardless of mode, so `/execute-plan-sdlc` loads i
 | `<plansDirectory>/YYYY-MM-DD-<feature-name>.md` | The written plan document (normal mode). Starts as a skeleton header at Step 0 and grows incrementally: header fields and Requirements section added at Step 1, task blocks at Step 2, critique fixes applied at Steps 4 and 6. Artifact-touching tasks include rendered concrete artifacts — fenced payload blocks, before→after diffs, table schemas — embedded in the task body where the render-don't-narrate gate (G19) applies. Path resolved from: user-specified → project `.claude/settings.json` `plansDirectory` → global `~/.claude/settings.json` `plansDirectory` → `~/.claude/plans/` fallback. |
 | Plan mode designated file | When Claude Code plan mode is active, the plan is written to the system-designated file path instead of the above. Same incremental build process applies. The path appears in the plan mode system banner. |
 | `os.tmpdir()/sdlc-plan-critique-XXXX/iter-<k>/` | Critique directory (`critiqueDir`, P22): the validator report, the g17-prepare result, each lane's and lens's JSON, `merged.json` and the plan copy used for the material-change diff. The prepare script creates the directory; `plan.js critique-prep` creates each `iter-<k>/` with the validator report and the g17-prepare result; the critique orchestrator writes each lane's and lens's JSON; `merge-lanes --compact` writes `merged.json`. Removed at Step 7, and on any stop, cancel or exit before Step 7. The session-start hook removes a directory left by an abandoned run after 7 days. |
+| `<path>` of `--critique-summary` | Only when the opt-in critique summary is on: one NDJSON line per critique round issue, a marker per round and a final tally line (see [Critique summary](#critique-summary)). |
 | `.sdlc/learnings/log.md` | Planning learnings appended after writing: scope decisions, clarification patterns, decomposition issues. |
 | `os.tmpdir()/sdlc-explore-<branchSlug>-XXXX/discovery-brief.md` | Dynamic-dimension discovery brief produced by `plan-explore-orchestrator` for 4+ file scopes. Contains per-dimension findings with stable `F-<DIM>-<n>` IDs, a contradictions section, and (when web/hybrid dimensions ran) a `## Best-Practice Synthesis` section. Orphans swept by `ship-sdlc --gc` and by the session-start hook (stale at least 7 days, branch gone). |
 
@@ -390,6 +412,7 @@ For the full state file schema — field definitions, lifecycle rules (prune-on-
 - **A git repository** — codebase exploration reads the project tree to map affected files and detect patterns
 - **Requirements or a description** — at minimum a sentence describing what to build; a spec file is accepted but not required
 - Optional: `plan.copyRules` in `.sdlc/config.json` — `{ when, require }` glob rules with a `{skill}` capture for the copy check (see setup-sdlc R28). Without it there is no script copy check.
+- Optional: `plan.critiqueSummary` in `.sdlc/config.json` — a file path (relative to the project root) that turns on the [critique summary](#critique-summary) without `--critique-summary`.
 
 No external tools, credentials, or config files are needed.
 
