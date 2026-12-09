@@ -112,6 +112,7 @@ node "<PLAN_JS>" merge-lanes --dir "<iterDir>" <flags> --compact
 | `--carry <CARRY>` | `CARRY` is not `none` and the dispatch set is not everything (not diff-material `affectedLanes: ["*"]`, not the E9 fallback) |
 | `--plan <PLAN_FILE_PATH>` | Step 3, R74 and merged re-dispatch rounds (copy check) |
 | `--inventory`, `--gate-a` | Step 5, when `<CRITIQUE_DIR>/inventory.json` or `<CRITIQUE_DIR>/gate-a.json` exists |
+| `--summary-out <path> --summary-step <3 or 5> --summary-iteration <ITER>` | `PREPARE_OUTPUT` has `critiqueSummary` (R79): `<path>` is its `path`; the step is `5` when `ROUND` is `step5`, else `3`; not on the R74 checks-only form. Without `critiqueSummary` pass none of the three. |
 
 R74 checks-only form (empty `DISPATCH`): `plan.js merge-lanes --dir "<iterDir>" --plan "<PLAN_FILE_PATH>" [--g17-not-run] --compact`, with no `--lanes`, `--lenses` or `--carry`.
 

@@ -1614,3 +1614,91 @@
           r.l.includes('[--carry "<critiqueDir>/iter-<k-1>"]') &&
           !r.l.includes('this merge reads only `lens`');
         return ok ? true : 'FAIL: R76 sentinels missing';
+
+# --- critique summary (A6, P27, R79) ---
+
+- description: "plan-critique-summary: line fields, round marker and tally with fixed counts (R79)"
+  vars:
+    script_path: "repo://tests/promptfoo/scripts/run-plan-prepare-case.js"
+    script_args: "--case summary-lib"
+  assert:
+    - type: javascript
+      value: |
+        const r = JSON.parse(output);
+        if (r.a.round !== 1 || r.b.round !== 2 || r.a.issues !== 4) return `rounds: ${JSON.stringify([r.a, r.b])}`;
+        const markers = r.lines.filter(l => l.type === 'round');
+        if (markers.length !== 2 || markers[0].blockingCount !== 3 || markers[1].step !== '5' || markers[1].iteration !== 1) return `markers: ${JSON.stringify(markers)}`;
+        const issues = r.lines.filter(l => !l.type);
+        const want = ['round', 'step', 'iteration', 'gate', 'lane', 'severity', 'blocking', 'laneStatus', 'taskRef', 'key'];
+        if (issues.some(l => JSON.stringify(Object.keys(l)) !== JSON.stringify(want))) return `fields: ${JSON.stringify(issues[0])}`;
+        if (issues.some(l => 'message' in l)) return 'a line carries message text';
+        const g5 = issues[0], g9 = issues[2], lens = issues[3];
+        if (g5.gate !== 'G5' || g5.lane !== 'content-coverage' || g5.severity !== 'error' || g5.blocking !== true || g5.laneStatus !== 'laneStatus partial') return `g5: ${JSON.stringify(g5)}`;
+        if (g9.blocking !== false || g9.laneStatus !== 'ok') return `g9: ${JSON.stringify(g9)}`;
+        if (lens.gate !== null || lens.lane !== 'lens:architecture' || lens.laneStatus !== null || lens.severity !== 'CRITICAL') return `lens: ${JSON.stringify(lens)}`;
+        if (!/^[0-9a-f]{12}$/.test(g5.key)) return `key: ${g5.key}`;
+        const t = r.tally.perGate;
+        // G5 Task 1 is gone in round 2 (fixed), G5 Task 4 is new; G6 persists; the lens issue is gone.
+        if (JSON.stringify(t.G5) !== JSON.stringify({ raised: 2, blocking: 2, fixed: 1 })) return `G5: ${JSON.stringify(t.G5)}`;
+        if (JSON.stringify(t.G6) !== JSON.stringify({ raised: 1, blocking: 1, fixed: 0 })) return `G6: ${JSON.stringify(t.G6)}`;
+        if (JSON.stringify(t.G9) !== JSON.stringify({ raised: 1, blocking: 0, fixed: 0 })) return `G9: ${JSON.stringify(t.G9)}`;
+        if (JSON.stringify(t['lens:architecture']) !== JSON.stringify({ raised: 1, blocking: 1, fixed: 1 })) return `lens: ${JSON.stringify(t['lens:architecture'])}`;
+        return true;
+
+- description: "plan-critique-summary: merge-lanes --summary-out writes lines, default output is unchanged, checks-only writes nothing, tally is written once (R79)"
+  vars:
+    script_path: "repo://tests/promptfoo/scripts/run-plan-prepare-case.js"
+    script_args: "--case summary-cli"
+  assert:
+    - type: javascript
+      value: |
+        const r = JSON.parse(output);
+        if (!r.sameStdout) return 'merge-lanes stdout differs with --summary-out';
+        if (JSON.stringify(r.statuses) !== JSON.stringify([0, 0, 0, 0, 1, 0, 0, 0, 1])) return `statuses: ${JSON.stringify(r.statuses)}`;
+        const markers = r.lines.filter(l => l.type === 'round');
+        if (markers.length !== 2 || markers[0].round !== 1 || markers[1].round !== 2 || markers[0].step !== '3' || markers[1].step !== '5') return `markers: ${JSON.stringify(markers)}`;
+        if (markers[0].blockingCount !== 14) return `blockingCount: ${markers[0].blockingCount}`;
+        if (!r.lines.some(l => l.gate === 'G12' && l.lane === 'validate-plan-format' && l.taskRef === 'Task 3' && l.blocking === true && l.laneStatus === 'ok')) return 'no G12 line';
+        if (r.checksOnlyWritten || r.badStepFile) return 'a file was written that must not be';
+        if (r.tally1.written !== true || r.tally1.type !== 'tally' || r.tally1.perGate.G12.fixed !== 0 || r.tally1.perGate.G12.blocking !== 1) return `tally1: ${JSON.stringify(r.tally1)}`;
+        if (r.tally2.written !== false || r.noRounds.written !== false) return 'tally written twice or without rounds';
+        if (r.finalCount !== 1 || r.last.type !== 'tally') return `final: ${r.finalCount}`;
+        return true;
+
+- description: "plan-prepare: (critique-summary) argument, config key, precedence, invalid values and unchanged default (A6, P27)"
+  vars:
+    script_path: "repo://tests/promptfoo/scripts/run-plan-prepare-case.js"
+    script_args: "--case summary-prepare"
+  assert:
+    - type: javascript
+      value: |
+        const r = JSON.parse(output);
+        if (r.dflt.exit !== 0 || r.dflt.has) return `default: ${JSON.stringify(r.dflt)}`;
+        if (JSON.stringify(r.dflt.flags) !== JSON.stringify({ quality: 'balanced', lightweight: false, sources: { quality: 'default', lightweight: 'default' } })) return `flags: ${JSON.stringify(r.dflt.flags)}`;
+        if (r.fromConfig.exit !== 0 || r.fromConfig.cs.source !== 'config' || r.fromConfig.cs.path !== r.real + '/out/critique.ndjson') return `config: ${JSON.stringify(r.fromConfig)}`;
+        if (r.cliWins.exit !== 0 || r.cliWins.cs.source !== 'cli' || r.cliWins.cs.path !== '/abs/cli.ndjson') return `cli wins: ${JSON.stringify(r.cliWins)}`;
+        if (r.cliOnly.exit !== 0 || r.cliOnly.cs.source !== 'cli' || !r.cliOnly.cs.path.endsWith('/rel.ndjson') || !r.cliOnly.cs.path.startsWith('/')) return `cli: ${JSON.stringify(r.cliOnly)}`;
+        if (r.missing.exit !== 1 || r.missing.errors.length !== 1 || !r.missing.errors[0].includes('--critique-summary needs a file path')) return `missing: ${JSON.stringify(r.missing)}`;
+        if (r.flagNext.exit !== 1) return `flagNext: ${JSON.stringify(r.flagNext)}`;
+        if (r.badConfig.exit !== 1 || r.badConfig.has || !r.badConfig.errors[0].includes('plan.critiqueSummary')) return `badConfig: ${JSON.stringify(r.badConfig)}`;
+        return true;
+
+- description: "plan-critique-summary: SKILL.md, review-loop.md and the orchestrator carry the R79 text and the default-off rule"
+  vars:
+    script_path: "repo://tests/promptfoo/scripts/run-plan-prepare-case.js"
+    script_args: "--case summary-text"
+  assert:
+    - type: javascript
+      value: |
+        const r = JSON.parse(output);
+        const has = (t, x) => t.includes(x);
+        const ok = has(r.s, '[--critique-summary <path>]') &&
+          has(r.s, 'present only when the summary is on') &&
+          has(r.s, 'critique-tally --summary-out "<SUMMARY_PATH>"') &&
+          r.s.indexOf('critique-tally --summary-out') < r.s.indexOf('rm -rf "<critiqueDir>"\n```\n\n**Gate B') &&
+          has(r.s, '--summary-step 3 --summary-iteration 0') && has(r.s, '--summary-step 3 --summary-iteration 1') &&
+          has(r.s, 'Without `critiqueSummary` skip this call') &&
+          has(r.l, '--summary-step 5 --summary-iteration <k>') && has(r.l, 'only when `critiqueSummary` is present') &&
+          has(r.o, '--summary-out <path> --summary-step <3 or 5> --summary-iteration <ITER>') && has(r.o, 'Without `critiqueSummary` pass none of the three') &&
+          has(r.o, 'model: sonnet') ;
+        return ok ? true : 'FAIL: R79 sentinels missing';

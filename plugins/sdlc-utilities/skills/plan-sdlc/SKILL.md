@@ -2,7 +2,7 @@
 name: plan-sdlc
 description: "Use when writing an implementation plan from requirements, a spec, a design doc, or a user description. ALWAYS use when plan mode is active — this is the designated plan-mode skill. Analyzes scope, maps file structure, decomposes into classified tasks with dependencies, and produces a plan ready for execute-plan-sdlc. Triggers on: write plan, create plan, plan this, break this into tasks, implementation plan, plan mode."
 user-invocable: true
-argument-hint: "[--spec] [--from-openspec <change-name>] [--quality speed|balanced|quality] [--lightweight] [spec-file-path]"
+argument-hint: "[--spec] [--from-openspec <change-name>] [--quality speed|balanced|quality] [--lightweight] [--critique-summary <path>] [spec-file-path]"
 model: opus
 ---
 
@@ -65,6 +65,8 @@ If `--quality <preset>` was passed to plan-sdlc, include it the same way (`--qua
 
 If `--lightweight` was passed to plan-sdlc, include it the same way (`--lightweight`). plan.js resolves it into `flags.lightweight` (P24); routing reads only `flags.lightweight === true`, never the raw flag. <!-- A5 -->
 
+If `--critique-summary <path>` was passed to plan-sdlc, include it the same way (`--critique-summary <path>`). plan.js also reads the config key `plan.critiqueSummary` and resolves the argument or the key (the argument wins) into `critiqueSummary` (P27), present only when the summary is on. Without the argument and the key nothing in this skill changes. <!-- A6, R79 -->
+
 If `EXIT_CODE` is non-zero, print the errors from the JSON output; when the output file holds a non-null `critiqueDir`, remove it (one `rm -rf` on that literal path) before you stop. If `EXIT_CODE` is 0, read the JSON output file. Print context detection summary:
 ```
 Context detection (from skill/plan.js):
@@ -77,6 +79,8 @@ Context detection (from skill/plan.js):
 Extract `guardrails` from the output → store as `activeGuardrails`. If the array is non-empty, print: "Loaded N plan guardrails." If empty: "No plan guardrails configured."
 
 Extract `critiqueDir` (P22) from the output and keep it for Steps 3, 5 and 7. If it is null or absent (the directory could not be created, or `plan.js` is an older version), print the `errors[]` entry and stop by invoking `error-report-sdlc`; never create `<ITER_DIR>` or run an `rm -rf` on an unset value.
+
+**Critique summary (opt-in, A6, R79):** keep `critiqueSummary.path` from the output as `SUMMARY_PATH` when `critiqueSummary` is present; when it is absent, every instruction below that names `SUMMARY_PATH` is skipped and the run is unchanged. The critique orchestrator reads `critiqueSummary` from `PREPARE_OUTPUT` itself, so no round prompt changes. On every fallback `merge-lanes` call below (Step 3, Step 4 R74 re-check and Step 5), add `--summary-out "<SUMMARY_PATH>" --summary-step <3 or 5> --summary-iteration <k>` (`3` for Step 3 and the R74 re-check, `5` for Step 5; `k` is the round's `ITER`), except on the checks-only merge, which writes no summary. At Step 7 the tally is written before `<critiqueDir>` is removed.
 
 **OpenSpec:** when prepare output shows `openspec.present: true` or a non-null `fromOpenspec`, Read `./openspec-flow.md` now and apply each rule at the step it names. A "Skip to Step 1" in its Step 0 ends only that Step 0 section: continue here with template resolution, the skeleton and the planFile marker. A stop inside it first removes `<critiqueDir>` (one `rm -rf` on that literal path).
 Otherwise `openspecContext`, `fromOpenspecDirect` and `openspecInlineGenerate` stay unset and every OpenSpec rule is skipped.
@@ -405,7 +409,7 @@ Run each block as one plain Bash call and take its exit code from the tool resul
 **Collect and merge:** Write each lane's final fenced `json` block verbatim to `<ITER_DIR>/<lane name>.json` with the Write tool (write nothing for a lane that returned nothing). Then run, listing every `lanes[]` name except `guardrail-compliance` when it was skipped and `dimension-coverage` when g17-prepare exited non-zero (R31) (a lane skipped for a null `agentPath` stays in the list, so `merge-lanes` reports its missing result; `dimension-coverage` stays in the list when its file was written by hand):
 
 ```bash
-node "<PLUGIN_ROOT>/scripts/skill/plan.js" merge-lanes --dir "<ITER_DIR>" --lanes "<lane names, comma-separated>" [--no-guardrails] --plan "<PLAN_PATH>" > "<ITER_DIR>/merged.json"
+node "<PLUGIN_ROOT>/scripts/skill/plan.js" merge-lanes --dir "<ITER_DIR>" --lanes "<lane names, comma-separated>" [--no-guardrails] --plan "<PLAN_PATH>" [--summary-out "<SUMMARY_PATH>" --summary-step 3 --summary-iteration 0] > "<ITER_DIR>/merged.json"
 ```
 
 Pass `--no-guardrails` exactly when `guardrail-compliance` was skipped. `merge-lanes` reads `<ITER_DIR>/pf-report.json` itself from `--dir` and turns the validator's failures into blocking G3, G4, G10 and G12 issues; do not pass it separately. Run it as one plain Bash call; a non-zero exit code in the tool result means stop and invoke `error-report-sdlc`. Read `merged.json`: `issues` is the Step 3 issue list (blocking ones carry `blocking: true`); `guardrailCompliancePayload` feeds Step 4's `## Guardrail Compliance`; `g17Findings` feeds Step 4's `## Suggested Review Dimensions` (both through the Step 4 splice, with `iterDir` = `<ITER_DIR>`). Do NOT write to the plan file in this step. Then write the two markers above.
@@ -474,7 +478,7 @@ plus the other Step 3 lines (`CRITIQUE_DIR`, `PLAN_FILE_PATH`, `PREPARE_OUTPUT`,
 2. When `recheckLanes` is non-empty, dispatch those lanes in one message (Step 3 dispatch rule, skip rules and run-time table), write their JSON to `<ITER_DIR>/<lane name>.json`, and run, with `--lanes` set to `recheckLanes` minus the lanes the skip rules left out (as in Step 3):
 
    ```bash
-   node "<PLUGIN_ROOT>/scripts/skill/plan.js" merge-lanes --dir "<ITER_DIR>" --lanes "<recheckLanes>" --carry "<critiqueDir>/iter-0" --plan "<PLAN_PATH>" [--no-guardrails] [--g17-not-run] > "<ITER_DIR>/merged.json"
+   node "<PLUGIN_ROOT>/scripts/skill/plan.js" merge-lanes --dir "<ITER_DIR>" --lanes "<recheckLanes>" --carry "<critiqueDir>/iter-0" --plan "<PLAN_PATH>" [--no-guardrails] [--g17-not-run] [--summary-out "<SUMMARY_PATH>" --summary-step 3 --summary-iteration 1] > "<ITER_DIR>/merged.json"
    ```
 
    Pass `--no-guardrails` exactly when `activeGuardrails` is empty (the Step 3 decision for the whole run), whether or not `guardrail-compliance` is in `recheckLanes`. Pass `--g17-not-run` exactly when g17-prepare exited non-zero in Step 3 or in this iteration's deterministic block (R31), so the carry does not put `dimension-coverage` back.
@@ -538,6 +542,14 @@ Take the command's exit code from the tool result (a tool result without an erro
 On zero exit, proceed to Step 7.
 
 ## Step 7: Handoff
+
+When `critiqueSummary` is present (A6, R79), first run once as one plain Bash call, before the critique directory is removed:
+
+```bash
+node "<PLUGIN_ROOT>/scripts/skill/plan.js" critique-tally --summary-out "<SUMMARY_PATH>"
+```
+
+It appends the final `{type:"tally", perGate}` line to the summary file and prints it; print one line `Critique summary: <SUMMARY_PATH>` and keep going. A failed tally is a stderr warning, never a stop. Without `critiqueSummary` skip this call. <!-- R79 -->
 
 Remove the critique directory (P22) once, before the menu below; the plan file now holds every result:
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- plan-sdlc: opt-in machine-readable critique summary. `--critique-summary <path>` (or the config key `plan.critiqueSummary`; the argument wins) appends one NDJSON line per critique round issue to `<path>` and a final per-gate tally (`raised`, `blocking`, `fixed`) at Step 7, so you can see which gates block and which findings get fixed and tune `--quality` or `--lightweight` with data. Off by default: without the argument or key the run, its output and its cost are unchanged. New `plan.js` flags `merge-lanes --summary-out`, `--summary-step`, `--summary-iteration` and subcommand `critique-tally`; spec ids A6, P27 and R79 (minor).
+
 ### Changed
 - commit-sdlc, ship-sdlc: the commit message path (commit-orchestrator, ship-step-commit) moves from Haiku to Sonnet; cost-tiers and architecture docs updated.
 

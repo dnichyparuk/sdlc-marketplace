@@ -952,8 +952,112 @@ function latestGuardrailMerged(critiqueDir) {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Critique summary (R79): opt-in NDJSON record of every critique round and a final per-gate tally
+// ---------------------------------------------------------------------------
+
+const crypto = require('node:crypto');
+
+/** Stable identity of an issue across rounds: the dedup key merge-lanes uses (gate, task, message prefix), hashed. */
+function issueKey(i) {
+  return crypto.createHash('sha1').update(`${i.gateId ?? ''}\0${i.taskRef ?? ''}\0${prefix(i.message)}`).digest('hex').slice(0, 12);
+}
+
+/** Parsed lines of a summary file: { round, issue, tally } arrays; unparsable lines are skipped. */
+function readSummaryLines(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err && err.code === 'ENOENT') return [];
+    throw err;
+  }
+  const out = [];
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    try {
+      const v = JSON.parse(line);
+      if (isObject(v)) out.push(v);
+    } catch (_) { /* a damaged line is skipped */ }
+  }
+  return out;
+}
+
+/**
+ * Append the NDJSON lines of one merged critique round to `file`: a `{type:"round"}` marker, then one line per
+ * issue in merged.issues. `round` is the number of round markers already in the file plus one. A checks-only merge
+ * (no lane and no lens) writes nothing, because the lane issues of earlier rounds are absent from it.
+ * Returns { written, round, issues }.
+ */
+function appendCritiqueSummary(file, merged, { step, iteration, lanes = [], lenses = [] }) {
+  if (!lanes.length && !lenses.length) return { written: false, round: null, issues: 0 };
+  const round = readSummaryLines(file).filter(l => l.type === 'round').length + 1;
+  const failures = new Map((merged.laneFailures || []).map(f => [f.lane, f.reason]));
+  const base = { round, step: String(step), iteration: Number(iteration) };
+  const issues = Array.isArray(merged.issues) ? merged.issues : [];
+  const lines = [{ type: 'round', ...base, blockingCount: merged.blockingCount }];
+  for (const i of issues) {
+    const lane = i.lane ?? null;
+    lines.push({
+      ...base,
+      gate: i.gateId ?? null,
+      lane,
+      severity: i.severity ?? null,
+      blocking: i.blocking === true,
+      laneStatus: lane !== null && String(lane).startsWith('lens:') ? null : (failures.has(lane) ? failures.get(lane) : 'ok'),
+      taskRef: i.taskRef ?? null,
+      key: issueKey(i),
+    });
+  }
+  fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  fs.appendFileSync(file, lines.map(l => JSON.stringify(l)).join('\n') + '\n');
+  return { written: true, round, issues: issues.length };
+}
+
+/**
+ * Per-gate tally of a summary file: raised (distinct issues seen in any round), blocking (distinct issues that
+ * blocked in any round), fixed (blocking in round k and absent in round k+1). A gate is the `gate` field, or the
+ * `lane` when it is null (lens issues). Returns { perGate } with gates in sorted order.
+ */
+function critiqueTally(file) {
+  const rows = readSummaryLines(file).filter(l => l.type !== 'round' && l.type !== 'tally' && Number.isInteger(l.round));
+  const rounds = [...new Set(rows.map(r => r.round))].sort((a, b) => a - b);
+  const perGate = {};
+  const gateOf = r => String(r.gate ?? r.lane ?? 'unknown');
+  const slot = g => (perGate[g] = perGate[g] || { raised: 0, blocking: 0, fixed: 0 });
+  const seen = new Set();
+  const blockedAny = new Set();
+  for (const r of rows) {
+    const id = `${gateOf(r)}\0${r.key}`;
+    if (!seen.has(id)) { seen.add(id); slot(gateOf(r)).raised++; }
+    if (r.blocking === true && !blockedAny.has(id)) { blockedAny.add(id); slot(gateOf(r)).blocking++; }
+  }
+  const fixed = new Set();
+  rounds.forEach((k, idx) => {
+    const next = rounds[idx + 1];
+    if (next === undefined) return;
+    const present = new Set(rows.filter(r => r.round === next).map(r => `${gateOf(r)}\0${r.key}`));
+    for (const r of rows.filter(x => x.round === k && x.blocking === true)) {
+      const id = `${gateOf(r)}\0${r.key}`;
+      if (!present.has(id) && !fixed.has(id)) { fixed.add(id); slot(gateOf(r)).fixed++; }
+    }
+  });
+  return { perGate: Object.fromEntries(Object.keys(perGate).sort().map(g => [g, perGate[g]])) };
+}
+
+/** Append the final `{type:"tally"}` line once; a second call on a file that already ends in a tally writes nothing. */
+function appendCritiqueTally(file) {
+  const lines = readSummaryLines(file);
+  if (!lines.some(l => l.type === 'round')) return { written: false, reason: 'no rounds recorded' };
+  if (lines[lines.length - 1].type === 'tally') return { written: false, reason: 'tally already written' };
+  const tally = { type: 'tally', ...critiqueTally(file) };
+  fs.appendFileSync(file, JSON.stringify(tally) + '\n');
+  return { written: true, ...tally };
+}
+
 module.exports = {
   splicePlan, latestGuardrailMerged, readCritiqueDir,
   LANE_DEFS, TRIGGER_MAP, diffMaterial, planShape, reviewRoute, TIER_BOUNDS, tierCheck, g17Prepare, mirrorPath, rankCandidates, SEVERITY_RANK,
   EXPECTED_GATES, PF_GATES, mergeLanes, renderG17, renderScorecard, renderSummary,
+  appendCritiqueSummary, critiqueTally, appendCritiqueTally,
 };

@@ -292,6 +292,11 @@
           "minItems": 1,
           "items": { "$ref": "#/$defs/guardrailItem" }
         },
+        "critiqueSummary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "File path (relative to the project root) that turns on the opt-in plan-sdlc critique summary (NDJSON); the --critique-summary argument wins (plan-sdlc A6, R79)."
+        },
         "copyRules": {
           "type": "array",
           "description": "Copy rules for the plan-sdlc copy check (plan-sdlc R71(d), setup-sdlc R28).",
