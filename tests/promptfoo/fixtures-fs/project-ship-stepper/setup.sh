@@ -190,7 +190,7 @@ echo '{"success":true,"output":{"summary":"ok","usage":{"inputTokens":10,"output
 # R106: received-review reports its fixed/declined/deferred counts.
 echo '{"success":true,"output":{"summary":"fixed 2, declined 1","artifacts":{"fixed":2,"declined":1,"deferred":0},"usage":{"inputTokens":10,"outputTokens":5,"model":"haiku"}}}' > results/received-review-counts.json
 echo '{"success":true,"output":{"summary":"branch created","artifacts":{"branch":"feat/add-widget-support"}}}' > results/branch-prepare-ok.json
-echo '{"success":true,"output":{"summary":"committed abc1234","usage":{"inputTokens":120,"outputTokens":40,"model":"haiku"}}}' > results/commit-ok.json
+echo '{"success":true,"output":{"summary":"committed abc1234","usage":{"inputTokens":120,"outputTokens":40,"model":"sonnet"}}}' > results/commit-ok.json
 echo '{"success":false,"output":{"summary":"pre-commit hook failed"}}' > results/commit-fail.json
 echo '{"success":true,"output":{"summary":"released v9.9.9","artifacts":{"tag":"v9.9.9"}}}' > results/version-tag-missing.json
 echo '{"success":true,"output":{"summary":"committed deadbeef","artifacts":{"commit":"deadbeef"}}}' > results/commit-wrong-sha.json

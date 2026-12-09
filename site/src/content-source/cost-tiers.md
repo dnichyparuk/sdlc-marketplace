@@ -22,7 +22,7 @@ One row per skill in `plugins/sdlc-utilities/skills/`.
 
 | Skill | Model | Rationale |
 |---|---|---|
-| commit-sdlc | inherit | Runs on the session model; message drafting is routed to commit-orchestrator (haiku). A skill pin would move the whole transcript onto the pinned model. |
+| commit-sdlc | inherit | Runs on the session model; message drafting is routed to commit-orchestrator (sonnet). A skill pin would move the whole transcript onto the pinned model. |
 | error-report-sdlc | inherit | Runs on the session model; consent gates and gh stay in main context; drafting is routed to error-report-orchestrator (haiku). |
 | execute-plan-sdlc | sonnet | Orchestrator; workers routed by the agent × effort table |
 | github-sdlc | sonnet | Read/write GitHub issues through github.js; light reasoning |
@@ -43,7 +43,7 @@ One row per agent in `plugins/sdlc-utilities/agents/`.
 
 | Agent | Model | Effort | Rationale |
 |---|---|---|---|
-| commit-orchestrator | haiku | low | Manifest → message; deterministic shape |
+| commit-orchestrator | sonnet | low | Manifest → message; deterministic shape |
 | error-report-orchestrator | haiku | low | Template → JSON |
 | harden-orchestrator | haiku | low | Manifest → JSON |
 | plan-explore-orchestrator | sonnet | medium | Fans out discovery subagents and critiques findings |
@@ -59,7 +59,7 @@ One row per agent in `plugins/sdlc-utilities/agents/`.
 | plan-intake-verify | sonnet | medium | Gate A audit |
 | review-orchestrator | sonnet | - | Cross-dimension critique + dedup reasoning; dimension subagents use per-dimension `model:` |
 | ship-step-execute | sonnet | high | Runs execute-plan-sdlc for ship; the orchestration is script-driven and the workers carry their own tiers (complex tasks run on execute-worker-complex, opus) |
-| ship-step-commit | haiku | low | Runs commit-sdlc for ship (also commit-fixes); mechanical, message drafting goes to commit-orchestrator |
+| ship-step-commit | sonnet | low | Runs commit-sdlc for ship (also commit-fixes); mechanical, message drafting goes to commit-orchestrator |
 | ship-step-review | sonnet | medium | Runs review-sdlc for ship; dimension agents carry their own models |
 | ship-step-received-review | sonnet | medium | Runs received-review-sdlc for ship; triage and fixes at today's ship tier |
 | ship-step-version | sonnet | low | Runs version-sdlc for ship; scripted release steps with verification gates |
@@ -183,7 +183,7 @@ If a tuning change later degrades output below the contract's bar (e.g., commit 
 
 | Where effort is set | Status |
 |---|---|
-| Agent frontmatter `effort:` | The three Haiku orchestrators set `effort: low` |
+| Agent frontmatter `effort:` | The Haiku orchestrators (error-report, harden) and the commit agents (commit-orchestrator, ship-step-commit, on Sonnet) set `effort: low` |
 | Review-dimension frontmatter `effort:` | Read by `review.js`; D14 warns on a value outside the list, which is then carried as null; review-orchestrator forwards `dimension.effort \|\| manifest.subagent_effort` (`medium`) as the Agent `effort` parameter. Sonnet at medium is the starting point for checklist reviews; this repo raises its security dimension to `high` |
 | Execute worker routing (Agent dispatch `effort` param) | Set per task by the routing table (§5); the first retry raises it one level before the agent tier changes |
 
