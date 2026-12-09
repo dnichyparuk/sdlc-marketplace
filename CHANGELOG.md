@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- commit-sdlc, ship-sdlc: the commit message path (commit-orchestrator, ship-step-commit) moves from Haiku to Sonnet; cost-tiers and architecture docs updated.
+
 ## [0.57.18] - 2026-11-30
 
 ### Changed

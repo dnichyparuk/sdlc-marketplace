@@ -120,12 +120,12 @@ Read `wipSquash` from `COMMIT_CONTEXT_JSON`. The field has the shape:
 
 **Message file given (R-message-file):** If `flags.messageFile` is set, do not dispatch the orchestrator and skip the OpenSpec scope hint below. Read the file and set `MESSAGE` to its exact content, then go to Step 5. Steps 3 and 4 do not run on this path: only the Step 5 gates (WIP marker, subject pattern, exit 3, the G10 trailer check, link check) apply.
 
-Dispatch the `commit-orchestrator` agent so its input is bounded to the prepared manifest and does not inherit the conversation transcript. `model: haiku` on the Agent call keeps this bounded task on a lightweight model.
+Dispatch the `commit-orchestrator` agent so its input is bounded to the prepared manifest and does not inherit the conversation transcript. `model: sonnet` on the Agent call keeps this bounded task on a fixed, mid-tier model.
 
 Use the `Agent` tool with:
 
 - `subagent_type`: `sdlc:commit-orchestrator`
-- `model`: `haiku` (the Agent tool `model:` parameter takes precedence over agent frontmatter; passing `haiku` here keeps this bounded task on a lightweight model regardless of the parent context's model)
+- `model`: `sonnet` (the Agent tool `model:` parameter takes precedence over agent frontmatter; passing `sonnet` here pins this bounded task to one model regardless of the parent context's model)
 - `prompt` (exactly two lines, no other content):
 
   ```text

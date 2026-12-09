@@ -1,7 +1,7 @@
 ---
 name: ship-step-commit
 description: Runs the commit-sdlc step of a ship pipeline with the given arguments and returns a structured result.
-model: haiku
+model: sonnet
 effort: low
 skills: [sdlc:commit-sdlc]
 ---

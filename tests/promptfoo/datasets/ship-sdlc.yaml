@@ -700,7 +700,7 @@
     project_context: "file://fixtures/ship-pipeline-ready.md"
     user_request: >
       The step envelope is a `dispatch_commit` step whose data has `agent: 'sdlc:ship-step-commit'`,
-      `model: 'haiku'`, `effort: 'low'`, `isolation: null`, and `status: 'will_run'`. Walk through what
+      `model: 'sonnet'`, `effort: 'low'`, `isolation: null`, and `status: 'will_run'`. Walk through what
       ship-sdlc does in Step 5 for this step, citing the `dispatch_*` family rule (Step 5 item 5).
   assert:
     - type: regex

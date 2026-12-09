@@ -75,10 +75,10 @@ openspec: not initialized
   },
   "steps": [
     {"skill": "execute-plan-sdlc", "status": "will_run", "reason": "plan detected in context", "skipSource": "none", "args": "--preset balanced", "invocation": "/execute-plan-sdlc --preset balanced", "pause": false, "model": "opus"},
-    {"skill": "commit-sdlc", "status": "will_run", "reason": "uncommitted changes detected", "skipSource": "none", "args": "", "invocation": "/commit-sdlc", "pause": false, "model": "haiku"},
+    {"skill": "commit-sdlc", "status": "will_run", "reason": "uncommitted changes detected", "skipSource": "none", "args": "", "invocation": "/commit-sdlc", "pause": false, "model": "sonnet"},
     {"skill": "review-sdlc", "status": "will_run", "reason": "not in skip set", "skipSource": "none", "args": "--committed", "invocation": "/review-sdlc --committed", "pause": false, "model": "sonnet"},
     {"skill": "received-review-sdlc", "status": "conditional", "reason": "depends on review verdict", "skipSource": "condition", "args": "", "invocation": "/received-review-sdlc", "pause": true, "model": "sonnet"},
-    {"skill": "commit-sdlc", "status": "conditional", "reason": "depends on received-review changes", "skipSource": "condition", "args": "--scope fixes", "invocation": "/commit-sdlc --scope fixes", "pause": false, "model": "haiku"},
+    {"skill": "commit-sdlc", "status": "conditional", "reason": "depends on received-review changes", "skipSource": "condition", "args": "--scope fixes", "invocation": "/commit-sdlc --scope fixes", "pause": false, "model": "sonnet"},
     {"skill": "version-sdlc", "status": "will_run", "reason": "not in skip set", "skipSource": "none", "args": "patch", "invocation": "/version-sdlc patch", "pause": false, "model": "sonnet"},
     {"skill": "pr-sdlc", "status": "will_run", "reason": "not in skip set", "skipSource": "none", "args": "", "invocation": "/pr-sdlc", "pause": false, "model": "sonnet"}
   ],
